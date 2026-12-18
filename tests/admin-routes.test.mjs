@@ -27,8 +27,6 @@ const ADMIN_ROUTES = [
   ['POST', '/api/admin/blocked-days'],
   ['DELETE', '/api/admin/blocked-days?date=1999-01-01'],
   ['POST', '/api/admin/manual-booking'],
-  ['GET', '/api/seed-presencial'],
-  ['GET', '/api/temp-update-courses'],
 ];
 
 function fakeIdToken(uid, claims = {}) {
