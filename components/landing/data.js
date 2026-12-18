@@ -34,7 +34,7 @@ export const OUTCOMES = [
 
 // Las mentorías VIP no muestran precio (se aplica por formulario).
 // La Asesoría Express es la única oferta con precio visible.
-// Sin `messageKey`, el CTA de la tarjeta lleva al formulario de aplicación (#aplicar).
+// Sin `href` ni `cta`, el botón de la tarjeta dice "Aplicar" y lleva al formulario de aplicación (#aplicar).
 export const PROGRAMS = [
   {
     id: "vip-presencial",
@@ -63,9 +63,10 @@ export const PROGRAMS = [
     // TODO(Maje): falta definir duración, formato y qué incluye; no prometer nada hasta tenerlo.
     subtitle: "97 USD",
     description:
-      "La forma más directa de empezar a trabajar con Mariajesus. Escríbenos por WhatsApp y te contamos cómo funciona.",
+      "La forma más directa de empezar a trabajar con Mariajesus. Cuéntale tu caso, paga en la web y te escribirá por WhatsApp para agendar.",
     image: "/diseniosjpg/IMG_4309.jpg",
-    messageKey: "express",
+    href: "/asesoria-express",
+    cta: "Reservar asesoría",
     featured: false,
   },
 ];
