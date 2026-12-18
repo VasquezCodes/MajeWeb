@@ -18,9 +18,11 @@ export default function MainLayout({ children }) {
     // La landing de captación (/) trae su propio header/footer minimal y NO debe
     // enlazar al lado de ventas, así que se renderiza sin el chrome global.
     const isLanding = pathname === "/";
+    // La reserva VIP es un mini embudo que llega por WhatsApp: sin menú que distraiga.
+    const isReservaVip = pathname === "/reserva-vip";
 
     // Si estamos en /studio, /admin o la landing, renderizar solo el contenido sin layout de ventas
-    if (isStudio || isAdmin || isLanding) {
+    if (isStudio || isAdmin || isLanding || isReservaVip) {
         return <>{children}</>;
     }
 
