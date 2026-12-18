@@ -24,13 +24,13 @@ export default function LandingHeader() {
     >
       <div className="max-w-[1280px] mx-auto px-5 sm:px-8 flex items-center justify-center">
         {/* Wordmark — color adaptativo: claro sobre el hero oscuro, espresso al hacer scroll */}
-        <a href="#top" className="flex items-baseline gap-2 select-none" aria-label="Majé Nails Academy">
+        <a href="#top" className="flex items-baseline gap-2 select-none" aria-label="Maje Nails Academy">
           <span
             className={`font-display text-2xl sm:text-3xl tracking-tight leading-none transition-colors duration-500 ${
               scrolled ? "text-spa-espresso" : "text-spa-cream"
             }`}
           >
-            MAJÉ
+            MAJE
           </span>
           <span
             className={`hidden sm:block text-[10px] font-semibold uppercase tracking-[0.35em] leading-none transition-colors duration-500 ${

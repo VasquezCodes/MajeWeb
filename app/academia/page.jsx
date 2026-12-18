@@ -9,7 +9,7 @@ export const revalidate = 60;
 
 export const metadata = {
     title: 'Academia',
-    description: 'Mentorías VIP de técnicas de uñas profesionales. Aprende Manicura Rusa, Builder Gel, Dual System, Poly Gel y más.',
+    description: 'Método VIP Presencial: mentorías de técnicas de uñas profesionales. Aprende Manicura Rusa, Builder Gel, Dual System, Poly Gel y más.',
 };
 
 export default async function AcademiaPage() {
