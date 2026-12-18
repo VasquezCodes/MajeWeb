@@ -1,6 +1,7 @@
 
 import { NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebaseAdmin';
+import { requireAdmin } from '@/lib/requireAdmin';
 import { FieldValue } from 'firebase-admin/firestore';
 import { Resend } from 'resend';
 
@@ -72,6 +73,9 @@ function htmlComprador({ comprador, items, totalCents, currency, cartSummary = [
 }
 
 export async function POST(req) {
+    const denied = await requireAdmin(req);
+    if (denied) return denied;
+
     try {
         const body = await req.json();
         const {

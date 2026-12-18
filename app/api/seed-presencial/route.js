@@ -1,8 +1,12 @@
 
 import { NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebaseAdmin';
+import { requireAdmin } from '@/lib/requireAdmin';
 
-export async function GET() {
+export async function GET(req) {
+    const denied = await requireAdmin(req);
+    if (denied) return denied;
+
     if (!adminDb) {
         return NextResponse.json({ error: 'Firebase Admin not initialized' }, { status: 500 });
     }

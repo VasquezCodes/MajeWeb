@@ -1,9 +1,13 @@
 // app/api/admin/blocked-days/route.js
 import { NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebaseAdmin';
+import { requireAdmin } from '@/lib/requireAdmin';
 
 // GET: Obtener todos los días bloqueados
 export async function GET(req) {
+  const denied = await requireAdmin(req);
+  if (denied) return denied;
+
   try {
     if (!adminDb) {
       return NextResponse.json({ error: 'Firebase Admin no está configurado' }, { status: 500 });
@@ -30,6 +34,9 @@ export async function GET(req) {
 
 // POST: Bloquear un día (vacaciones)
 export async function POST(req) {
+  const denied = await requireAdmin(req);
+  if (denied) return denied;
+
   try {
     if (!adminDb) {
       return NextResponse.json({ error: 'Firebase Admin no está configurado' }, { status: 500 });
@@ -81,6 +88,9 @@ export async function POST(req) {
 
 // DELETE: Desbloquear un día
 export async function DELETE(req) {
+  const denied = await requireAdmin(req);
+  if (denied) return denied;
+
   try {
     if (!adminDb) {
       return NextResponse.json({ error: 'Firebase Admin no está configurado' }, { status: 500 });

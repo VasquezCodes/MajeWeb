@@ -1,7 +1,11 @@
 import { NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebaseAdmin';
+import { requireAdmin } from '@/lib/requireAdmin';
 
-export async function GET() {
+export async function GET(req) {
+    const denied = await requireAdmin(req);
+    if (denied) return denied;
+
     try {
         // 1. Manicura Rusa High level: 21-22 Febrero (was 18-19)
         await adminDb.collection('presencial_courses').doc('manicura-rusa-feb-18').update({
