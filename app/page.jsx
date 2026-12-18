@@ -5,23 +5,23 @@ import LandingClient from "../components/LandingClient";
 export const metadata = {
   title: {
     absolute:
-      "Formación profesional en uñas para manicuristas | Majé Nails Academy",
+      "Formación profesional en uñas para manicuristas | Maje Nails Academy",
   },
   description:
-    "Formación de alto nivel para manicuristas que quieren dominar la Manicura Rusa High Level, trabajar con estructura y cobrar lo que valen. Presencial en Orlando, mentorías VIP y programa online. Escríbenos por WhatsApp.",
+    "Formación de alto nivel para manicuristas que quieren dominar la Manicura Rusa High Level, trabajar con estructura y cobrar lo que valen. Método VIP Presencial en Orlando, Ruta VIP Online y Asesoría Express. Aplica o escríbenos por WhatsApp.",
   alternates: { canonical: "/" },
   openGraph: {
-    title: "De manicurista a experta · Majé Nails Academy",
+    title: "De manicurista a experta · Maje Nails Academy",
     description:
       "Formación de alto nivel para manicuristas que no se conforman con lo básico. Estructura, criterio y acabados que fidelizan.",
     url: "/",
-    siteName: "Majé Nails Academy",
+    siteName: "Maje Nails Academy",
     images: [
       {
         url: "/nuevasImg/nuevoHero.jpg",
         width: 1200,
         height: 800,
-        alt: "Mariajesus Matos · Majé Nails Academy",
+        alt: "Mariajesus Matos · Maje Nails Academy",
       },
     ],
     locale: "es_US",

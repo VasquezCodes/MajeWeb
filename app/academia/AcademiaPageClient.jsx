@@ -113,7 +113,7 @@ const courses = [
     tags: ["Técnica Rusa", "Builder Gel", "Nivelación Perfecta"],
     price: 1197.00,
     originalPrice: null,
-    format: "Mentoría VIP Presencial",
+    format: "Método VIP Presencial",
     duration: "6-8 horas",
     isMarketingCourse: false,
   },
@@ -126,7 +126,7 @@ const courses = [
     tags: ["Dual System", "Builder Gel", "Estructura Rápida"],
     price: 1197.00,
     originalPrice: null,
-    format: "Mentoría VIP Presencial",
+    format: "Método VIP Presencial",
     duration: "6-8 horas",
     isMarketingCourse: false,
   },
@@ -139,7 +139,7 @@ const courses = [
     tags: ["Poly Gel", "Técnicas Híbridas", "Esculpidas"],
     price: 1197.00,
     originalPrice: null,
-    format: "Mentoría VIP Presencial",
+    format: "Método VIP Presencial",
     duration: "6-8 horas",
     isMarketingCourse: false,
   },
@@ -152,7 +152,7 @@ const courses = [
     tags: ["Pedicura Pro", "Servicio Spa", "Técnica Avanzada"],
     price: 1197.00,
     originalPrice: null,
-    format: "Mentoría VIP Presencial",
+    format: "Método VIP Presencial",
     duration: "6-8 horas",
     isMarketingCourse: false,
   },
@@ -946,41 +946,12 @@ export default function AcademiaPage() {
     }
   };
 
-  // --- Preparar cursos para mostrar (con precios actualizados según promo) ---
+  // --- Preparar cursos para mostrar (sin precio: solo el % de la promo activa) ---
   const displayCourses = useMemo(() => {
     let discountPct = 0;
     if (clientPromoStatus === 'BF') discountPct = 20;
     if (clientPromoStatus === 'CM') discountPct = 30;
-
-    return courses.map(course => {
-      let finalPrice = course.price;
-      let originalPrice = course.originalPrice;
-      let hasDiscount = false;
-
-      // Para cursos VIP (no marketing), siempre mostrar precio tachado $1197
-      if (!course.isMarketingCourse && course.originalPrice) {
-        hasDiscount = true;
-      }
-
-      // Para marketing, nunca mostrar precio tachado
-      if (course.isMarketingCourse) {
-        hasDiscount = false;
-        originalPrice = null;
-      }
-
-      // Si hay promo activa (BF/CM), aplicar descuento adicional
-      if (clientPromoStatus !== 'STANDARD') {
-        finalPrice = course.price * (1 - discountPct / 100);
-      }
-
-      return {
-        ...course,
-        displayPrice: finalPrice,
-        displayOriginalPrice: originalPrice,
-        hasDiscount,
-        discountPct
-      };
-    });
+    return courses.map(course => ({ ...course, discountPct }));
   }, [clientPromoStatus]);
 
   return (
@@ -1136,17 +1107,6 @@ export default function AcademiaPage() {
                       <h3 className="text-xl font-black text-brand-text leading-tight">
                         {course.title}
                       </h3>
-                      {/* Precio Mobile */}
-                      <div className="flex items-baseline gap-2">
-                        <span className="text-2xl font-black text-emerald-600">
-                          ${course.displayPrice.toFixed(0)}
-                        </span>
-                        {course.displayOriginalPrice && (
-                          <span className="text-sm text-gray-400 line-through font-medium">
-                            ${course.displayOriginalPrice.toFixed(0)}
-                          </span>
-                        )}
-                      </div>
                     </div>
 
                     <div className="flex gap-2 pt-2">
@@ -1213,17 +1173,6 @@ export default function AcademiaPage() {
                         <h3 className="text-3xl lg:text-4xl font-black text-brand-text leading-tight">
                           {course.title}
                         </h3>
-                        {/* Precio Desktop */}
-                        <div className="flex items-baseline gap-4">
-                          <span className="text-4xl lg:text-5xl font-black text-emerald-600">
-                            ${course.displayPrice.toFixed(0)}
-                          </span>
-                          {course.displayOriginalPrice && (
-                            <span className="text-xl lg:text-2xl text-gray-400 line-through font-medium">
-                              ${course.displayOriginalPrice.toFixed(0)}
-                            </span>
-                          )}
-                        </div>
                       </div>
 
                       <div className="space-y-4 pt-4 w-full max-w-lg">
@@ -1275,7 +1224,7 @@ export default function AcademiaPage() {
       < section className="max-w-7xl mx-auto px-6 sm:px-8 lg:px-12" >
         <div className="text-center max-w-3xl mx-auto space-y-5 mb-16">
           <h2 className="text-4xl md:text-5xl lg:text-6xl font-black text-brand-text leading-tight">
-            Tu Mentoría VIP Incluye
+            Tu Método VIP Presencial Incluye
           </h2>
           <p className="text-lg md:text-xl text-brand-text-light font-light leading-relaxed">
             Todo lo que necesitas para pasar al siguiente nivel y asegurar tu éxito.
@@ -2016,7 +1965,7 @@ export default function AcademiaPage() {
                       </div>
                     </div>
                     <a
-                      href={`https://wa.me/13213145268?text=Hola,%20adjunto%20comprobante%20de%20pago%20Zelle%20para%20el%20paquete:%20${packageType}%20Mentoria%20VIP`}
+                      href={`https://wa.me/13213145268?text=Hola,%20adjunto%20comprobante%20de%20pago%20Zelle%20para%20el%20paquete:%20${packageType}%20Metodo%20VIP%20Presencial`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#25D366] px-6 py-4 text-base font-black text-white shadow-lg hover:bg-[#20bd5a] hover:shadow-xl transition-all duration-300 active:scale-95"
@@ -2100,16 +2049,6 @@ export default function AcademiaPage() {
                 </div>
 
                 <div className="pt-3 border-t border-brand-gray-light/20">
-                  <div className="flex items-baseline gap-3 mb-4">
-                    <span className="text-3xl md:text-4xl font-black text-[#32CD32]">
-                      ${(selectedCourse.displayPrice || selectedCourse.price).toFixed(0)}
-                    </span>
-                    {selectedCourse.originalPrice && selectedCourse.originalPrice !== selectedCourse.price && (
-                      <span className="text-lg md:text-xl font-medium text-brand-text-light/70 line-through">
-                        ${selectedCourse.originalPrice.toFixed(0)}
-                      </span>
-                    )}
-                  </div>
 
                   <div className="space-y-2 mb-4">
                     <p className="text-xs md:text-sm font-bold text-brand-text uppercase tracking-wide">Duración</p>

@@ -32,38 +32,40 @@ export const OUTCOMES = [
   "Trabajas con un método claro, no con suerte ni improvisación.",
 ];
 
+// Las mentorías VIP no muestran precio (se aplica por formulario).
+// La Asesoría Express es la única oferta con precio visible.
+// Sin `messageKey`, el CTA de la tarjeta lleva al formulario de aplicación (#aplicar).
 export const PROGRAMS = [
   {
-    id: "presencial",
+    id: "vip-presencial",
     eyebrow: "Presencial · Orlando, FL",
-    title: "Formación Presencial 2026",
-    subtitle: "Clases grupales intensivas",
+    title: "Método VIP Presencial",
+    subtitle: "60 días · 2 sesiones presenciales",
     description:
-      "Entrenamientos para manicuristas que no se conforman con lo básico. Dominarás la Manicura Rusa High Level con estructura y criterio, ganando la seguridad para ofrecer acabados impecables.",
-    image: "/carruselMaje/manicuraRusa.jpg",
-    messageKey: "presencial",
+      "2 sesiones presenciales con Mariajesus y 3 llamadas de seguimiento de 1 hora a lo largo de 60 días. Incluye almuerzo y práctica con modelo real. Programas: Manicura Rusa, Sistema Dual Pro o Pedicura Pro.",
+    image: "/diseniosjpg/IMG_2147.jpg",
     featured: true,
   },
   {
-    id: "mentoria",
-    eyebrow: "1 a 1 · Personalizado",
-    title: "Programas y Mentorías VIP",
-    subtitle: "Acompañamiento estratégico",
+    id: "vip-online",
+    eyebrow: "Online · Desde cualquier lugar",
+    title: "Ruta VIP Online",
+    subtitle: "60 días · 4 llamadas en vivo",
     description:
-      "Formación personalizada para quienes buscan atención cercana, corrección detallada y acompañamiento en su evolución técnica y profesional. No es aprender más: es aprender mejor.",
+      "Programa de 60 días con una llamada en vivo de 2 horas y 3 llamadas de seguimiento de 1 hora. Eliges tu ruta: técnica de manicura, o negocio y marketing.",
     image: "/portadaMentoria.jpeg",
-    messageKey: "mentoria",
     featured: false,
   },
   {
-    id: "online",
-    eyebrow: "Online · A tu ritmo",
-    title: 'Programa Online "Manicurista CEO"',
-    subtitle: "Desde cualquier lugar",
+    id: "express",
+    eyebrow: "Asesoría · Pago único",
+    title: "Asesoría Express",
+    // TODO(Maje): falta definir duración, formato y qué incluye; no prometer nada hasta tenerlo.
+    subtitle: "97 USD",
     description:
-      "Un proceso claro y estructurado para fortalecer tu base técnica y tu mentalidad profesional desde donde estés, sin perder el enfoque ni el criterio.",
-    image: "/programaCEO.jpeg",
-    messageKey: "online",
+      "La forma más directa de empezar a trabajar con Mariajesus. Escríbenos por WhatsApp y te contamos cómo funciona.",
+    image: "/diseniosjpg/IMG_4309.jpg",
+    messageKey: "express",
     featured: false,
   },
 ];
@@ -91,11 +93,15 @@ export const TESTIMONIALS = [];
 export const FAQS = [
   {
     q: "¿Necesito experiencia previa?",
-    a: "No es indispensable. Tenemos rutas tanto para quienes empiezan como para manicuristas que quieren perfeccionar su técnica. En la conversación por WhatsApp definimos juntas cuál es tu punto de partida.",
+    a: "Sí. El Método VIP Presencial y la Ruta VIP Online son para manicuristas que ya trabajan y quieren subir de nivel. Si estás empezando, en el formulario de aplicación te dejamos entrar en la lista de espera del futuro programa grabado.",
   },
   {
-    q: "¿Las formaciones son presenciales u online?",
-    a: "Ambas. Tenemos clases presenciales en Orlando, mentorías VIP personalizadas y un programa online para que aprendas desde donde estés. Te ayudamos a elegir el formato ideal para ti.",
+    q: "¿Qué diferencia hay entre el Método VIP Presencial y la Ruta VIP Online?",
+    a: "Las dos duran 60 días. El Método VIP Presencial son 2 sesiones presenciales en Orlando y 3 llamadas de seguimiento de 1 hora, con almuerzo y modelo real, en Manicura Rusa, Sistema Dual Pro o Pedicura Pro. La Ruta VIP Online es una llamada en vivo de 2 horas y 3 llamadas de seguimiento de 1 hora, en técnica de manicura o en negocio y marketing. El marketing solo se trabaja en la ruta online.",
+  },
+  {
+    q: "¿Cuánto cuestan las mentorías?",
+    a: "Las mentorías VIP no tienen precio publicado: aplicas con el formulario, Mariajesus revisa tu perfil y te responde con los detalles. La Asesoría Express cuesta 97 USD.",
   },
   {
     q: "¿Entregan certificado?",
@@ -103,6 +109,6 @@ export const FAQS = [
   },
   {
     q: "¿Cómo reservo mi cupo?",
-    a: "Escríbenos por WhatsApp. Mariajesus te orienta personalmente, resuelve tus dudas y te guía paso a paso para asegurar tu lugar. Los cupos son limitados.",
+    a: "Para el Método VIP Presencial o la Ruta VIP Online, llena el formulario de aplicación y Mariajesus te contacta. Para la Asesoría Express, escríbenos por WhatsApp. Los cupos son limitados.",
   },
 ];

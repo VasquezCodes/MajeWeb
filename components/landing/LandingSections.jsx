@@ -3,10 +3,20 @@
 import { useState } from "react";
 import Image from "next/image";
 import ScrollReveal from "../ScrollReveal";
-import WhatsAppCTA from "./WhatsAppCTA";
+import WhatsAppCTA, { BUTTON_BASE, VARIANTS, SIZES } from "./WhatsAppCTA";
+import ApplicationForm from "./ApplicationForm";
 import { PAINS, OUTCOMES, PROGRAMS, PORTFOLIO, TESTIMONIALS, FAQS } from "./data";
 
 const SECTION = "max-w-[1280px] mx-auto px-5 sm:px-8";
+
+// Lleva al formulario de aplicación de las mentorías VIP.
+function ApplyLink({ variant = "solid", size = "md", className = "", children = "Aplicar" }) {
+  return (
+    <a href="#aplicar" className={`${BUTTON_BASE} ${VARIANTS[variant]} ${SIZES[size]} ${className}`}>
+      {children}
+    </a>
+  );
+}
 
 /* ------------------------------------------------------------------ HERO */
 function Hero() {
@@ -40,7 +50,7 @@ function Hero() {
         <div className="relative lg:col-span-6 aspect-[4/5] sm:aspect-[3/2] lg:aspect-auto">
           <Image
             src="/sesionFotosMaje/IMG_0159.jpg"
-            alt="Mariajesus Matos, fundadora de Majé Nails Academy"
+            alt="Mariajesus Matos, fundadora de Maje Nails Academy"
             fill
             priority
             quality={90}
@@ -69,7 +79,7 @@ function Hero() {
             >
               <span aria-hidden="true" className="block h-px w-12 bg-spa-clay" />
               <span className="font-display text-sm sm:text-base uppercase tracking-[0.4em] text-spa-clay">
-                Majé Nails Academy
+                Maje Nails Academy
               </span>
             </div>
 
@@ -149,7 +159,7 @@ function Mentorias() {
             <div className="flex items-center gap-3 text-spa-mocha/60">
               <span aria-hidden="true" className="block h-px w-8 bg-spa-mocha/30" />
               <span className="text-[11px] font-semibold uppercase tracking-[0.4em]">
-                Asesorías · 1 a 1
+                Mentorías VIP · 60 días
               </span>
             </div>
 
@@ -157,23 +167,31 @@ function Mentorias() {
               Mentorías
             </h2>
             <p className="mt-2 text-[11px] font-semibold uppercase tracking-[0.4em] text-spa-mocha">
-              VIP · personalizadas
+              VIP · con aplicación
             </p>
 
             <p className="mt-7 text-spa-mocha text-[17px] leading-relaxed">
-              Un proceso personalizado, en privado, con Mariajesus. Atención
-              cercana, corrección detallada y acompañamiento estratégico para
-              tu evolución técnica y profesional.
+              Un proceso personalizado con Mariajesus, en dos formatos:
             </p>
+            <ul className="mt-4 space-y-3 text-spa-mocha text-[17px] leading-relaxed">
+              <li>
+                <strong className="text-spa-espresso">Método VIP Presencial</strong>: 2
+                sesiones presenciales y 3 llamadas de seguimiento en 60 días.
+              </li>
+              <li>
+                <strong className="text-spa-espresso">Ruta VIP Online</strong>: una llamada
+                en vivo de 2 horas y 3 de seguimiento en 60 días.
+              </li>
+            </ul>
 
             <p className="mt-6 font-serif italic text-spa-espresso/80 text-lg leading-snug">
               No es aprender más — es aprender mejor.
             </p>
 
             <div className="mt-10">
-              <WhatsAppCTA messageKey="mentoria" variant="outline" size="lg">
+              <ApplyLink variant="outline" size="lg">
                 Aplicar a una mentoría
-              </WhatsAppCTA>
+              </ApplyLink>
             </div>
           </ScrollReveal>
         </div>
@@ -275,7 +293,7 @@ function Founder() {
           </h2>
           <div className="mt-6 space-y-5 text-lg text-spa-espresso/80 leading-relaxed max-w-2xl">
             <p>
-              Soy Mariajesus, fundadora de Majé. Llevo más de 8 años dedicada a elevar el
+              Soy Mariajesus, fundadora de Maje. Llevo más de 8 años dedicada a elevar el
               nivel de la industria de las uñas a través de formación y servicios
               especializados.
             </p>
@@ -316,11 +334,6 @@ function ProgramCard({ program }) {
           sizes="(max-width: 1024px) 100vw, 33vw"
           className="object-cover group-hover:scale-105 transition-all duration-700"
         />
-        {featured && (
-          <span className="absolute top-4 left-4 bg-spa-cream text-spa-espresso text-[10px] font-bold uppercase tracking-[0.2em] px-3 py-1.5">
-            Más solicitado
-          </span>
-        )}
       </div>
 
       <div className="flex flex-col flex-1 p-7 sm:p-8">
@@ -341,14 +354,18 @@ function ProgramCard({ program }) {
           {program.description}
         </p>
         <div className="mt-7">
-          <WhatsAppCTA
-            messageKey={program.messageKey}
-            variant={featured ? "light" : "solid"}
-            size="md"
-            className="w-full sm:w-auto"
-          >
-            Pedir información
-          </WhatsAppCTA>
+          {program.messageKey ? (
+            <WhatsAppCTA
+              messageKey={program.messageKey}
+              variant={featured ? "light" : "solid"}
+              size="md"
+              className="w-full sm:w-auto"
+            >
+              Pedir información
+            </WhatsAppCTA>
+          ) : (
+            <ApplyLink variant={featured ? "light" : "solid"} className="w-full sm:w-auto" />
+          )}
         </div>
       </div>
     </div>
@@ -367,8 +384,8 @@ function Programs() {
             Tres formas de subir de nivel
           </h2>
           <p className="mt-5 text-spa-mocha max-w-xl text-lg">
-            No verás precios aquí: lo conversamos por WhatsApp según tu punto de partida y
-            el formato que mejor se ajuste a ti.
+            Las mentorías VIP no tienen precio publicado: aplicas y Mariajesus te responde
+            según tu punto de partida. La Asesoría Express cuesta 97 USD.
           </p>
         </ScrollReveal>
 
@@ -551,7 +568,7 @@ function FinalCta() {
           </h2>
           <p className="mt-6 text-lg sm:text-xl text-spa-cream/80 max-w-2xl mx-auto">
             Tu próxima etapa como manicurista de alto nivel empieza con una conversación.
-            Sin compromiso, sin formularios — solo tú y Mariajesus.
+            Sin compromiso — solo tú y Mariajesus.
           </p>
           <div className="mt-10 flex justify-center">
             <WhatsAppCTA messageKey="final" variant="light" size="lg">
@@ -570,7 +587,7 @@ function LandingFooter() {
     <footer className="bg-spa-espresso text-spa-cream border-t border-spa-cream/10">
       <div className="max-w-[1280px] mx-auto px-5 sm:px-8 py-12 flex flex-col sm:flex-row items-center justify-between gap-6">
         <div className="flex items-baseline gap-2">
-          <span className="font-display text-2xl tracking-tight">MAJÉ</span>
+          <span className="font-display text-2xl tracking-tight">MAJE</span>
           <span className="text-[10px] font-semibold uppercase tracking-[0.35em] text-spa-mocha/70">
             Nails Academy
           </span>
@@ -592,7 +609,7 @@ function LandingFooter() {
       </div>
       <div className="border-t border-spa-cream/10">
         <div className="max-w-[1280px] mx-auto px-5 sm:px-8 py-5 text-xs text-spa-mocha/70 text-center sm:text-left">
-          © {new Date().getFullYear()} Majé Nails Academy · Orlando, FL. Todos los derechos reservados.
+          © {new Date().getFullYear()} Maje Nails Academy · Orlando, FL. Todos los derechos reservados.
         </div>
       </div>
     </footer>
@@ -609,6 +626,7 @@ export default function LandingSections() {
       <Transformation />
       <Founder />
       <Programs />
+      <ApplicationForm />
       <Portfolio />
       <Testimonials />
       <Faq />
