@@ -7,6 +7,7 @@ import { adminDb } from '@/lib/firebaseAdmin';
 import { FieldValue } from 'firebase-admin/firestore';
 import { Resend } from 'resend';
 import { concederAccesosDeCompra } from '@/lib/alumnas/alta';
+import { PLANES, COMISION_CUOTAS_PORCENTAJE } from '@/lib/pagos.mjs';
 
 // ===== Configuración Resend =====
 const EMAIL_FROM = process.env.EMAIL_FROM || 'Maje Nail Spa <onboarding@resend.dev>';
@@ -145,6 +146,70 @@ function htmlDueno({ comprador, items, totalCents, currency, orderId, cartSummar
     <p style="font-size:18px;margin-top:12px"><strong>${paymentType === 'reservation' ? 'Reserva (30%):' : 'Total:'}</strong> ${money(totalCents, currency)}</p>
     <p style="margin-top:16px;color:#666">Revisá Firestore o Stripe para más info.</p>
   </div>`;
+}
+
+// ========== Reserva VIP y Asesoría Express ==========
+const escaparHtml = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fila = (etiqueta, valor) => `<p style="margin:4px 0"><strong>${etiqueta}:</strong> ${escaparHtml(valor) || '-'}</p>`;
+
+const PAGOS_WEB = {
+  reserva_vip: {
+    asuntoCliente: 'Tu reserva VIP está confirmada',
+    textoCliente: 'Recibimos el pago de tu reserva. Mariajesus te escribirá por WhatsApp con los siguientes pasos.',
+    asuntoDueno: '💅 Nueva reserva VIP pagada',
+    detalle: (m) => [
+      fila('Programa', PLANES[m.plan]?.titulo || m.plan),
+      fila('Monto', m.monto_personalizado === 'true' ? 'Personalizado (enlace firmado)' : 'Precio fijo'),
+      fila('Forma de pago', m.cuotas === 'true' ? `En cuotas (Klarna/Afterpay) con ${COMISION_CUOTAS_PORCENTAJE} % de comisión` : 'Tarjeta'),
+    ].join(''),
+  },
+  asesoria_express: {
+    asuntoCliente: 'Tu Asesoría Express está confirmada',
+    textoCliente: 'Recibimos tu pago y tus respuestas. Mariajesus te escribirá por WhatsApp para acordar el día y la hora.',
+    asuntoDueno: '💅 Nueva Asesoría Express: formulario de la clienta',
+    detalle: (m) => [
+      fila('Nombre', m.nombre),
+      fila('Correo', m.email),
+      fila('WhatsApp', m.whatsapp),
+      fila('País', m.pais),
+      fila('Experiencia', m.experiencia),
+      `<p style="margin:12px 0 4px"><strong>Dudas:</strong></p><p style="white-space:pre-wrap;margin:0">${escaparHtml(m.dudas)}</p>`,
+    ].join(''),
+  },
+};
+
+async function enviarEmailsPagoWeb({ comprador, totalCents, currency, orderId, metadata }) {
+  const pago = PAGOS_WEB[metadata.type];
+  if (!resend) return;
+  const envios = [];
+  if (comprador?.email) {
+    envios.push(resend.emails.send({
+      from: EMAIL_FROM,
+      to: comprador.email,
+      subject: pago.asuntoCliente,
+      html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto">
+        <h2>¡Gracias${comprador.name ? ', ' + escaparHtml(comprador.name) : ''}!</h2>
+        <p>${pago.textoCliente}</p>
+        <p><strong>Pagado:</strong> ${money(totalCents, currency)}</p>
+        <p>WhatsApp de Mariajesus: ${OWNER_PHONE}</p></div>`,
+    }));
+  }
+  if (OWNER_EMAIL) {
+    envios.push(resend.emails.send({
+      from: EMAIL_FROM,
+      to: OWNER_EMAIL,
+      replyTo: comprador?.email || undefined,
+      subject: pago.asuntoDueno,
+      html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto">
+        <h2>${pago.asuntoDueno}</h2>
+        ${fila('Orden', orderId)}${fila('Pagado', money(totalCents, currency))}
+        ${fila('Cliente', comprador?.name)}${fila('Email', comprador?.email)}${fila('Teléfono', comprador?.phone)}
+        <hr>${pago.detalle(metadata)}</div>`,
+    }));
+  }
+  for (const r of await Promise.allSettled(envios)) {
+    if (r.status === 'rejected' || r.value?.error) console.error('❌ Email pago web:', r.reason || r.value.error);
+  }
 }
 
 // ========== Webhook ==========
@@ -444,7 +509,11 @@ export async function POST(req) {
 
     console.log('✅ Guardado en Firestore (orders & bookings):', orderId);
 
-    await enviarEmails({ comprador, items, totalCents: total, currency, orderId, cartSummary, bookingDates, packageInfo, paymentType, isPresencialClass, whatsappGroupUrl });
+    if (PAGOS_WEB[session.metadata?.type]) {
+      await enviarEmailsPagoWeb({ comprador, totalCents: total, currency, orderId, metadata: session.metadata });
+    } else {
+      await enviarEmails({ comprador, items, totalCents: total, currency, orderId, cartSummary, bookingDates, packageInfo, paymentType, isPresencialClass, whatsappGroupUrl });
+    }
 
     return NextResponse.json({ ok: true });
   } catch (err) {
