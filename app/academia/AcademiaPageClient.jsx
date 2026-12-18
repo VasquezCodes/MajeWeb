@@ -115,11 +115,10 @@ const courses = [
     originalPrice: null,
     format: "Método VIP Presencial",
     duration: "6-8 horas",
-    isMarketingCourse: false,
   },
   {
     id: "dual-system",
-    title: "SISTEMA DUAL & BUILDER GEL",
+    title: "SISTEMA DUAL PRO",
     description:
       "Capacitación intensiva de 6-8 horas. Domina la construcción rápida y estructural con moldes dual system y la versatilidad del builder gel.",
     imageUrl: "/portadasMentoriasNueva/SISTEMA DUAL_.jpg",
@@ -128,20 +127,6 @@ const courses = [
     originalPrice: null,
     format: "Método VIP Presencial",
     duration: "6-8 horas",
-    isMarketingCourse: false,
-  },
-  {
-    id: "poly-gel",
-    title: "POLY GEL TÉCNICAS HÍBRIDAS",
-    description:
-      "Capacitación intensiva de 6-8 horas. Aprende a combinar Poly Gel con otras técnicas para crear estructuras complejas y diseños innovadores.",
-    imageUrl: "/portadasMentoriasNueva/POLYGEL_.jpg",
-    tags: ["Poly Gel", "Técnicas Híbridas", "Esculpidas"],
-    price: 1197.00,
-    originalPrice: null,
-    format: "Método VIP Presencial",
-    duration: "6-8 horas",
-    isMarketingCourse: false,
   },
   {
     id: "pedicura-pro",
@@ -154,27 +139,13 @@ const courses = [
     originalPrice: null,
     format: "Método VIP Presencial",
     duration: "6-8 horas",
-    isMarketingCourse: false,
-  },
-  {
-    id: "marketing",
-    title: "MARKETING PARA MANICURISTAS",
-    description:
-      "Aprende a vender sin miedo y atraer clientas premium. Formato presencial u online según el paquete seleccionado.",
-    imageUrl: "/portadasMentoriasNueva/MKT_MANICURISTAS_.jpg",
-    tags: ["Marketing", "Clientes Premium", "Redes Sociales"],
-    price: 497.00,
-    originalPrice: null,
-    format: "Módulo Bonus",
-    duration: "1 Día",
-    isMarketingCourse: true,
   },
 ];
 
 // --- Stats ---
 const stats = [
   { value: "100+", label: "Alumnas certificadas" },
-  { value: "5", label: "Módulos VIP" },
+  { value: "3", label: "Programas técnicos" },
   { value: "1:1", label: "Mentoría personalizada" },
 ];
 
@@ -199,11 +170,6 @@ const inclusions = [
     name: "Soporte Online",
     desc: "Correcciones de práctica y dudas resueltas por 3 meses.",
     icon: LifebuoyIcon
-  },
-  {
-    name: "Ebook de Marketing",
-    desc: "Acceso a la guía de estrategia de marketing para manicuristas.",
-    icon: SparklesIcon
   },
   {
     name: "Lista de Proveedores",
@@ -254,7 +220,7 @@ const achievements = [
   },
   {
     title: "Se posicionan como manicuristas de alto valor",
-    desc: "Gracias al módulo de marketing, optimizan sus redes, muestran su diferencia y atraen clientas con alto poder de inversión."
+    desc: "Con un acabado impecable, muestran su diferencia y atraen clientas con alto poder de inversión."
   },
   {
     title: "Construyen una marca respetada y rentable",
@@ -265,7 +231,7 @@ const achievements = [
 // --- Temarios de los cursos ---
 const courseTemarios = {
   "dual-system": {
-    title: "MÓDULO — Sistema Dual & Builder Gel",
+    title: "MÓDULO — Sistema Dual Pro",
     subtitle: "Dominio de estructuras modernas sin limado excesivo",
     sections: [
       {
@@ -308,43 +274,6 @@ const courseTemarios = {
         title: "BONUS Profesional",
         items: [
           "Fotografía de uñas para venta en redes: iluminación, ángulos, nitidez"
-        ]
-      }
-    ]
-  },
-  "poly-gel": {
-    title: "MÓDULO — PolyGel & Técnicas Híbridas",
-    subtitle: "Combinación inteligente de productos para durabilidad extrema",
-    sections: [
-      {
-        title: "Fundamentos",
-        items: [
-          "Principios del PolyGel y compatibilidades químicas",
-          "Preparación avanzada para máxima adherencia",
-          "Brocas: tipos, funciones y control del fresado"
-        ]
-      },
-      {
-        title: "Construcción y Diseño de Estructuras",
-        items: [
-          "Extensión con moldes y cápsulas duales",
-          "Construcción limpia con técnica \"one bead\"",
-          "Técnica híbrida: builder + polygel para uñas más resistentes",
-          "Efecto nude natural con acabado profesional"
-        ]
-      },
-      {
-        title: "Acabado Premium",
-        items: [
-          "Esmaltado en gel sin bordes visibles",
-          "Encapsulados limpios y sin burbujas",
-          "Técnicas de degradado comercial"
-        ]
-      },
-      {
-        title: "BONUS Profesional",
-        items: [
-          "Fotografía para realzar color y forma (ideal para marketing)"
         ]
       }
     ]
@@ -424,65 +353,6 @@ const courseTemarios = {
       }
     ]
   },
-  "marketing": {
-    title: "MÓDULO — Marketing para Manicuristas",
-    subtitle: "Atrae clientas premium y posiciona tu negocio como experta",
-    sections: [
-      {
-        title: "Marca Personal y Posicionamiento",
-        items: [
-          "Qué es una marca personal en el mundo de las uñas",
-          "Cómo crear y comunicar tu marca personal",
-          "Cómo posicionarte como experta premium",
-          "Elegir un nombre adecuado para tu negocio y tu Instagram",
-          "Identidad visual sencilla y coherente (colores, estilo y mensaje)"
-        ]
-      },
-      {
-        title: "Biografía que Convierte",
-        items: [
-          "Optimización completa del perfil",
-          "Palabras clave para atraer a tu clienta ideal",
-          "CTA que impulsa citas y crecimiento"
-        ]
-      },
-      {
-        title: "Contenido Estratégico",
-        items: [
-          "Qué publicar según objetivos: atraer, educar, vender",
-          "Estructura sencilla para Reels y Stories que conectan",
-          "Storytelling: cómo contar tu historia y tus procesos",
-          "Organización del contenido y calendario semanal",
-          "Plan de acción para las primeras publicaciones"
-        ]
-      },
-      {
-        title: "Edición y Diseño para Emprendedoras",
-        items: [
-          "Cómo editar Reels fácilmente (CapCut básico)",
-          "Cómo crear plantillas en Canva básico",
-          "Fotografía y video funcional con celular",
-          "Cómo programar contenido para no perder constancia"
-        ]
-      },
-      {
-        title: "ChatGPT e Inteligencia Artificial para Manicuristas",
-        items: [
-          "Cómo pedir prompts y usar IA para tu negocio",
-          "Guiones, captions, ideas de contenido y respuestas por DM",
-          "IA como asistente de marketing para ahorrar tiempo"
-        ]
-      },
-      {
-        title: "Ventas y Comunicación",
-        items: [
-          "Cómo generar confianza por mensajes",
-          "Conversión: de seguidora a clienta que agenda",
-          "Lenguaje persuasivo y emocional aplicado a uñas"
-        ]
-      }
-    ]
-  }
 };
 
 // --- Horarios disponibles (definir después según reglas) ---
@@ -710,99 +580,42 @@ export default function AcademiaPage() {
     }
   }, []);
 
-  const { eligibleForOffer, offerApplied, finalCart, totalPrice, packageType, discount, marketingFormat, marketingIncluded, promoStatus } = useMemo(() => {
-    const nonMarketingCourses = cart.filter(c => !c.isMarketingCourse);
-    const hasMarketingCourse = cart.some(c => c.isMarketingCourse);
-    const mentoriaCount = nonMarketingCourses.length;
-
-    // Usar el estado del cliente para la promo
-    const currentPromoStatus = clientPromoStatus;
-
-    // Verificar si la promoción de marketing gratis aún está vigente (siempre activa si se cumple condición)
-    const today = new Date();
-    const promoEndDate = new Date('2025-12-15T23:59:59');
-    const isMarketingPromoActive = today <= promoEndDate;
+  const { finalCart, totalPrice, packageType, discount } = useMemo(() => {
+    const mentoriaCount = cart.length;
 
     // Determinar el tipo de paquete y descuento
     let packageName = null;
     let discountPercent = 0;
-    let marketingDelivery = null;
 
-    if (currentPromoStatus === 'BF') {
+    if (clientPromoStatus === 'BF') {
       // Black Friday: 20% en todo, sin paquetes escalonados
       packageName = 'BLACK FRIDAY';
       discountPercent = 20;
-    } else if (currentPromoStatus === 'CM') {
+    } else if (clientPromoStatus === 'CM') {
       // Cyber Monday: 30% en todo, sin paquetes escalonados
       packageName = 'CYBER MONDAY';
       discountPercent = 30;
-    } else {
-      // Lógica Estándar de Paquetes
-      if (mentoriaCount === 2) {
-        packageName = 'GOLD';
-        discountPercent = 15;
-        marketingDelivery = 'presencial';
-      } else if (mentoriaCount === 3) {
-        packageName = 'PLATINUM';
-        discountPercent = 20;
-        marketingDelivery = 'online';
-      } else if (mentoriaCount >= 4) {
-        packageName = 'DIAMOND';
-        discountPercent = 25;
-        marketingDelivery = 'online';
-      }
+    } else if (mentoriaCount === 2) {
+      packageName = 'GOLD';
+      discountPercent = 15;
+    } else if (mentoriaCount >= 3) {
+      packageName = 'PLATINUM';
+      discountPercent = 20;
     }
 
-    // Regla de Marketing Gratis: Se mantiene en BF/CM si compran 2+ mentorías
-    const isEligible = mentoriaCount >= 2 && !hasMarketingCourse && isMarketingPromoActive;
-    const isApplied = mentoriaCount >= 2 && hasMarketingCourse && isMarketingPromoActive;
-
-    let tempFinalCart = [...cart];
-    const marketingBasePrice = courses.find(c => c.id === 'marketing')?.price ?? 497;
-
-    // Calcular precio base de las mentorías (sin descuento)
-    const mentoriasBasePrice = nonMarketingCourses.reduce((sum, item) => sum + item.price * item.quantity, 0);
-
-    // Aplicar descuento
-    // En BF/CM el descuento aplica a TODAS las mentorías, no solo si hay paquete
-    // En Standard, solo si hay paquete
-    const applyDiscount = (currentPromoStatus !== 'STANDARD') || (packageName !== null);
-
-    // Actualizar precios de las mentorías con descuento aplicado
-    tempFinalCart = tempFinalCart.map(item => {
-      if (!item.isMarketingCourse && applyDiscount) {
-        const discountedPrice = Math.round(item.price * (1 - discountPercent / 100));
-        return { ...item, price: discountedPrice, originalPrice: item.price };
-      }
-
-      if (item.isMarketingCourse) {
-        if (isApplied) {
-          return { ...item, price: 0, originalPrice: 497.00 };
-        }
-        // Si es BF/CM y NO es gratis (ej. compró solo 1 mentoría), ¿aplica descuento al marketing?
-        // Asumiremos que el descuento de BF/CM aplica a TODO, incluido marketing si se compra suelto.
-        if (currentPromoStatus !== 'STANDARD') {
-          const discountedPrice = marketingBasePrice * (1 - discountPercent / 100);
-          return { ...item, price: discountedPrice, originalPrice: marketingBasePrice };
-        }
-        return { ...item, price: marketingBasePrice };
-      }
-
-      return item;
-    });
-
-    const finalPrice = tempFinalCart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+    const finalCart = discountPercent
+      ? cart.map(item => ({
+        ...item,
+        price: Math.round(item.price * (1 - discountPercent / 100)),
+        originalPrice: item.price,
+      }))
+      : cart;
 
     return {
-      eligibleForOffer: isEligible,
-      offerApplied: isApplied,
-      finalCart: tempFinalCart,
-      totalPrice: finalPrice,
+      finalCart,
+      totalPrice: finalCart.reduce((sum, item) => sum + item.price * item.quantity, 0),
       packageType: packageName,
       discount: discountPercent,
-      marketingFormat: marketingDelivery,
-      marketingIncluded: isMarketingPromoActive,
-      promoStatus: currentPromoStatus
     };
   }, [cart, clientPromoStatus]);
 
@@ -871,25 +684,7 @@ export default function AcademiaPage() {
       if (existing) {
         return prevCart;
       }
-      const newCart = [...prevCart, { ...product, quantity: 1 }];
-
-      // Verificar si la promo de marketing gratis está activa
-      const today = new Date();
-      const promoEndDate = new Date('2025-12-15T23:59:59');
-      const isMarketingPromoActive = today <= promoEndDate;
-
-      const nonMarketing = newCart.filter(c => !c.isMarketingCourse).length;
-      const hasMarketing = newCart.some(c => c.isMarketingCourse);
-
-      // Solo añadir marketing gratis si la promo está activa
-      if (isMarketingPromoActive && nonMarketing >= 2 && !hasMarketing) {
-        const marketingCourse = courses.find(c => c.id === 'marketing');
-        if (marketingCourse && !newCart.some(c => c.id === 'marketing')) {
-          return [...newCart, { ...marketingCourse, price: 0, quantity: 1 }];
-        }
-      }
-
-      return newCart;
+      return [...prevCart, { ...product, quantity: 1 }];
     });
   };
 
@@ -933,11 +728,7 @@ export default function AcademiaPage() {
   };
 
   const handlePaymentChoice = (paymentType) => {
-    const packageInfo = packageType ? {
-      type: packageType,
-      discount: discount,
-      marketingFormat: marketingFormat
-    } : null;
+    const packageInfo = packageType ? { type: packageType, discount } : null;
 
     if (paymentType === 'full') {
       iniciarPago(finalCart, bookingPayload, packageInfo);
@@ -1373,18 +1164,11 @@ export default function AcademiaPage() {
             Paquetes Exclusivos
           </h2>
           <p className="text-lg md:text-xl text-brand-text-light font-light leading-relaxed">
-            Obtén descuentos increíbles al reservar múltiples mentorías. {marketingIncluded && '¡Curso de Marketing GRATIS incluido!'}
+            Obtén descuentos increíbles al reservar múltiples mentorías.
           </p>
-          {marketingIncluded && (
-            <div className="inline-flex items-center gap-2 rounded-full bg-red-500 px-4 py-2 shadow-lg">
-              <span className="text-sm font-black text-white">
-                ⏰ Oferta de Marketing GRATIS válida hasta el 15 de Diciembre
-              </span>
-            </div>
-          )}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6 lg:gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 lg:gap-8 max-w-4xl mx-auto">
           {/* Paquete GOLD */}
           <div className="relative overflow-hidden rounded-2xl md:rounded-3xl bg-gradient-to-br from-yellow-50 to-amber-50 border-2 border-yellow-400 shadow-xl hover:shadow-2xl transition-all duration-300 md:hover:scale-105">
             <div className="absolute top-0 right-0 w-24 h-24 md:w-32 md:h-32 bg-gradient-to-br from-yellow-400/20 to-amber-400/20 rounded-full blur-3xl" />
@@ -1406,14 +1190,6 @@ export default function AcademiaPage() {
                     Elige <strong>2 mentorías</strong> y ahorra 15%
                   </p>
                 </div>
-                {marketingIncluded && (
-                  <div className="flex items-start gap-2 md:gap-3">
-                    <CheckCircleIcon className="h-5 md:h-6 w-5 md:w-6 text-yellow-600 flex-shrink-0 mt-0.5" />
-                    <p className="text-sm md:text-base text-brand-text font-medium leading-snug">
-                      Curso de Marketing <strong>GRATIS Presencial</strong> en un 3er día
-                    </p>
-                  </div>
-                )}
               </div>
 
             </div>
@@ -1440,64 +1216,17 @@ export default function AcademiaPage() {
                     Elige <strong>3 mentorías</strong> y ahorra 20%
                   </p>
                 </div>
-                {marketingIncluded && (
-                  <div className="flex items-start gap-2 md:gap-3">
-                    <CheckCircleIcon className="h-5 md:h-6 w-5 md:w-6 text-gray-600 flex-shrink-0 mt-0.5" />
-                    <p className="text-sm md:text-base text-brand-text font-medium leading-snug">
-                      Curso de Marketing <strong>GRATIS Online</strong> vía Zoom
-                    </p>
-                  </div>
-                )}
               </div>
 
             </div>
           </div>
 
-          {/* Paquete DIAMOND */}
-          <div className="relative overflow-hidden rounded-2xl md:rounded-3xl bg-gradient-to-br from-gray-900 to-black border-2 border-gray-700 shadow-xl hover:shadow-2xl transition-all duration-300 md:hover:scale-105">
-            <div className="absolute top-0 right-0 w-24 h-24 md:w-32 md:h-32 bg-gradient-to-br from-gray-600/20 to-gray-800/20 rounded-full blur-3xl" />
-            <div className="relative p-5 md:p-8 space-y-4 md:space-y-6">
-              <div className="space-y-2">
-                <div className="inline-flex items-center gap-1.5 md:gap-2 rounded-full bg-gradient-to-r from-gray-700 to-gray-900 px-3 md:px-4 py-1.5 md:py-2 shadow-lg ring-2 ring-gray-500/50">
-                  <SparklesIcon className="h-4 md:h-5 w-4 md:w-5 text-yellow-400" />
-                  <span className="text-xs md:text-sm font-black text-white uppercase tracking-wider">
-                    Paquete Diamond
-                  </span>
-                </div>
-                <h3 className="text-2xl md:text-3xl font-black text-white">25% OFF</h3>
-              </div>
-
-              <div className="space-y-2.5 md:space-y-3">
-                <div className="flex items-start gap-2 md:gap-3">
-                  <CheckCircleIcon className="h-5 md:h-6 w-5 md:w-6 text-yellow-400 flex-shrink-0 mt-0.5" />
-                  <p className="text-sm md:text-base text-white font-medium leading-snug">
-                    Elige <strong>4+ mentorías</strong> y ahorra 25%
-                  </p>
-                </div>
-                {marketingIncluded && (
-                  <div className="flex items-start gap-2 md:gap-3">
-                    <CheckCircleIcon className="h-5 md:h-6 w-5 md:w-6 text-yellow-400 flex-shrink-0 mt-0.5" />
-                    <p className="text-sm md:text-base text-white font-medium leading-snug">
-                      Curso de Marketing <strong>GRATIS Online</strong> vía Zoom
-                    </p>
-                  </div>
-                )}
-              </div>
-
-            </div>
-          </div>
         </div>
 
         <div className="mt-12 text-center max-w-2xl mx-auto">
-          {marketingIncluded ? (
-            <p className="text-base text-brand-text-light italic">
-              💡 <strong>Nota:</strong> El curso de Marketing se añade automáticamente a tu carrito cuando seleccionas 2 o más mentorías. ¡No tienes que hacer nada adicional! <span className="text-red-600 font-bold">Oferta válida hasta el 15 de Diciembre.</span>
-            </p>
-          ) : (
-            <p className="text-base text-brand-text-light italic">
-              💡 <strong>Nota:</strong> Los descuentos se aplican automáticamente al seleccionar 2 o más mentorías.
-            </p>
-          )}
+          <p className="text-base text-brand-text-light italic">
+            💡 <strong>Nota:</strong> Los descuentos se aplican automáticamente al seleccionar 2 o más mentorías.
+          </p>
         </div>
       </section >
 
@@ -1668,16 +1397,6 @@ export default function AcademiaPage() {
                     </div>
                   </div>
 
-                  {offerApplied && (
-                    <p className="text-sm font-semibold text-emerald-600 text-center max-w-md">
-                      🎉 Curso de Marketing GRATIS incluido ({marketingFormat === 'presencial' ? 'Presencial en 3er día' : 'Online vía Zoom'})
-                    </p>
-                  )}
-                  {eligibleForOffer && !offerApplied && (
-                    <p className="text-xs font-semibold text-brand-pink text-center max-w-md">
-                      ✨ Añade el curso de Marketing para activar tu paquete {packageType} completo
-                    </p>
-                  )}
                 </div>
               )}
               <div className="flex flex-col sm:flex-row gap-4 justify-center pt-4">
@@ -1763,11 +1482,6 @@ export default function AcademiaPage() {
                           Curso {index + 1} de {finalCart.length}
                         </span>
                         <h3 className="text-2xl font-black text-brand-text">{item.title}</h3>
-                        {item.price === 0 && item.isMarketingCourse && (
-                          <span className="inline-block bg-emerald-100 text-emerald-700 font-bold px-3 py-1 rounded-full text-sm">
-                            ¡Curso gratis 2+1!
-                          </span>
-                        )}
                         <p className="text-sm text-brand-text-light">
                           Selecciona la fecha disponible para esta mentoría.
                         </p>
@@ -2169,14 +1883,8 @@ export default function AcademiaPage() {
                       }`}>
                       <SparklesIcon className="h-4 w-4 text-white" />
                       <span className="text-xs font-black text-white uppercase tracking-wider">
-                        {packageType === 'DIAMOND' ? `${packageType} VIP` : packageType} - {discount}% OFF
+                        {packageType} - {discount}% OFF
                       </span>
-                    </div>
-                  )}
-                  {offerApplied && (
-                    <div className="flex items-center gap-2 text-xs font-semibold text-emerald-600">
-                      <SparklesIcon className="h-4 w-4" />
-                      Marketing GRATIS ({marketingFormat === 'presencial' ? 'Presencial' : 'Online'})
                     </div>
                   )}
                   <div className="flex items-center justify-between">
