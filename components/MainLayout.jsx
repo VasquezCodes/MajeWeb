@@ -15,12 +15,13 @@ export default function MainLayout({ children }) {
     const pathname = usePathname();
     const isStudio = pathname?.startsWith("/studio");
     const isAdmin = pathname?.startsWith("/admin");
+    const isAlumnas = pathname?.startsWith("/alumnas");
     // La landing de captación (/) trae su propio header/footer minimal y NO debe
     // enlazar al lado de ventas, así que se renderiza sin el chrome global.
     const isLanding = pathname === "/";
 
-    // Si estamos en /studio, /admin o la landing, renderizar solo el contenido sin layout de ventas
-    if (isStudio || isAdmin || isLanding) {
+    // Si estamos en /studio, /admin, /alumnas o la landing, renderizar solo el contenido sin layout de ventas
+    if (isStudio || isAdmin || isAlumnas || isLanding) {
         return <>{children}</>;
     }
 

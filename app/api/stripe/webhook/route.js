@@ -6,6 +6,7 @@ import stripe from '@/lib/stripe';
 import { adminDb } from '@/lib/firebaseAdmin';
 import { FieldValue } from 'firebase-admin/firestore';
 import { Resend } from 'resend';
+import { concederAccesosDeCompra } from '@/lib/alumnas/alta';
 
 // ===== Configuración Resend =====
 const EMAIL_FROM = process.env.EMAIL_FROM || 'Maje Nail Spa <onboarding@resend.dev>';
@@ -322,6 +323,11 @@ export async function POST(req) {
       createdAt: new Date(), // admin SDK server timestamp alternativo
       source: 'stripe-webhook',
     });
+
+    // ======= Acceso a la plataforma de alumnas (solo si lo comprado es un programa)
+    if (comprador.email) {
+      await concederAccesosDeCompra({ metadata: session.metadata, email: comprador.email, nombre: comprador.name, orderId });
+    }
 
     // Variable para guardar la URL del grupo de WhatsApp
     let whatsappGroupUrl = null;
