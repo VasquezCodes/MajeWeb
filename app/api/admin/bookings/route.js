@@ -1,9 +1,13 @@
 // app/api/admin/bookings/route.js
 import { NextResponse } from 'next/server';
 import { adminDb } from '@/lib/firebaseAdmin';
+import { requireAdmin } from '@/lib/requireAdmin';
 
 // GET: Obtener todas las reservas
 export async function GET(req) {
+  const denied = await requireAdmin(req);
+  if (denied) return denied;
+
   try {
     if (!adminDb) {
       return NextResponse.json({ error: 'Firebase Admin no está configurado' }, { status: 500 });
@@ -29,6 +33,9 @@ export async function GET(req) {
 
 // DELETE: Cancelar una reserva
 export async function DELETE(req) {
+  const denied = await requireAdmin(req);
+  if (denied) return denied;
+
   try {
     if (!adminDb) {
       return NextResponse.json({ error: 'Firebase Admin no está configurado' }, { status: 500 });
@@ -72,6 +79,9 @@ export async function DELETE(req) {
 
 // PUT: Actualizar una reserva
 export async function PUT(req) {
+  const denied = await requireAdmin(req);
+  if (denied) return denied;
+
   try {
     if (!adminDb) {
       return NextResponse.json({ error: 'Firebase Admin no está configurado' }, { status: 500 });
