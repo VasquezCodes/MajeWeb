@@ -85,9 +85,6 @@ function htmlComprador({ comprador, items, totalCents, currency, cartSummary = [
       <p style="margin:0;color:#fff;font-weight:bold;text-align:center">
         ✨ Paquete ${packageInfo.type} - ${packageInfo.discount}% de descuento aplicado
       </p>
-      ${packageInfo.marketingFormat ? `<p style="margin:4px 0 0;color:#fff;font-size:13px;text-align:center">
-        Incluye curso de Marketing ${packageInfo.marketingFormat === 'presencial' ? 'Presencial (3er día)' : 'Online (vía Zoom)'}
-      </p>` : ''}
     </div>
     ` : ''}
 
@@ -128,7 +125,7 @@ function htmlDueno({ comprador, items, totalCents, currency, orderId, cartSummar
       <p style="margin:4px 0"><strong>Cliente:</strong> ${comprador?.name || '-'}</p>
       <p style="margin:4px 0"><strong>Email:</strong> ${comprador?.email || '-'}</p>
       <p style="margin:4px 0"><strong>Teléfono:</strong> ${comprador?.phone || '-'}</p>
-      ${packageInfo ? `<p style="margin:4px 0"><strong>Paquete:</strong> ${packageInfo.type} (${packageInfo.discount}% OFF)${packageInfo.marketingFormat ? ` + Marketing ${packageInfo.marketingFormat}` : ''}</p>` : ''}
+      ${packageInfo ? `<p style="margin:4px 0"><strong>Paquete:</strong> ${packageInfo.type} (${packageInfo.discount}% OFF)</p>` : ''}
       ${paymentType === 'reservation' ? `<p style="margin:4px 0;color:#ff6600"><strong>Tipo de pago:</strong> RESERVA 30% - Saldo pendiente 3 días antes</p>` : ''}
     </div>
     <div style="background:#fff3e0;padding:12px;border-radius:8px;margin:10px 0">
@@ -347,7 +344,6 @@ export async function POST(req) {
           price: parseFloat(fullPrices[index] || 0),
           reservation_paid: parseFloat(reservationAmounts[index] || 0),
           remaining_balance: parseFloat(remaining[index] || 0),
-          isMarketingCourse: id === 'marketing',
         }));
       } else {
         const prices = session.metadata.prices?.split(',') || [];
@@ -356,19 +352,17 @@ export async function POST(req) {
           id,
           title: titles[index] || 'Mentoría',
           price: parseFloat(prices[index] || 0),
-          isMarketingCourse: id === 'marketing',
         }));
       }
     }
 
-    // Parsear info del paquete si existe (formato: "GOLD|15|presencial")
+    // Paquete "GOLD|15"; las compras antiguas traen un tercer campo que se ignora
     let packageInfo = null;
     if (session.metadata?.package) {
-      const [type, discount, marketingFormat] = session.metadata.package.split('|');
+      const [type, discount] = session.metadata.package.split('|');
       packageInfo = {
         type,
         discount: parseInt(discount) || 0,
-        marketingFormat: marketingFormat !== 'none' ? marketingFormat : null,
       };
     }
 
@@ -488,7 +482,6 @@ export async function POST(req) {
             pricePaid: amountPaid, // Monto realmente pagado
             paymentType, // 'full' o 'reservation'
             currency,
-            isPartOfOffer: item.price === 0 && item.isMarketingCourse,
             buyer: comprador,
             status: paymentType === 'reservation' ? 'reserved' : 'paid',
             createdAt: new Date(),

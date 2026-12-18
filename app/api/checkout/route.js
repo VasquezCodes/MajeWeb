@@ -96,9 +96,9 @@ export async function POST(req) {
       metadata.course_titles = titlesCompact;
     }
 
-    // Guardar info del paquete si existe (muy compacto: "GOLD|15|presencial")
+    // Guardar info del paquete si existe (muy compacto: "GOLD|15")
     if (packageInfo) {
-      metadata.package = `${packageInfo.type}|${packageInfo.discount}|${packageInfo.marketingFormat || 'none'}`;
+      metadata.package = `${packageInfo.type}|${packageInfo.discount}`;
     }
 
     const session = await stripe.checkout.sessions.create({
