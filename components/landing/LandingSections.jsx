@@ -9,10 +9,10 @@ import { PAINS, OUTCOMES, PROGRAMS, PORTFOLIO, TESTIMONIALS, FAQS } from "./data
 
 const SECTION = "max-w-[1280px] mx-auto px-5 sm:px-8";
 
-// Lleva al formulario de aplicación de las mentorías VIP.
-function ApplyLink({ variant = "solid", size = "md", className = "", children = "Aplicar" }) {
+// Por defecto lleva al formulario de aplicación de las mentorías VIP.
+function ApplyLink({ href = "#aplicar", variant = "solid", size = "md", className = "", children = "Aplicar" }) {
   return (
-    <a href="#aplicar" className={`${BUTTON_BASE} ${VARIANTS[variant]} ${SIZES[size]} ${className}`}>
+    <a href={href} className={`${BUTTON_BASE} ${VARIANTS[variant]} ${SIZES[size]} ${className}`}>
       {children}
     </a>
   );
@@ -354,18 +354,9 @@ function ProgramCard({ program }) {
           {program.description}
         </p>
         <div className="mt-7">
-          {program.messageKey ? (
-            <WhatsAppCTA
-              messageKey={program.messageKey}
-              variant={featured ? "light" : "solid"}
-              size="md"
-              className="w-full sm:w-auto"
-            >
-              Pedir información
-            </WhatsAppCTA>
-          ) : (
-            <ApplyLink variant={featured ? "light" : "solid"} className="w-full sm:w-auto" />
-          )}
+          <ApplyLink href={program.href} variant={featured ? "light" : "solid"} className="w-full sm:w-auto">
+            {program.cta}
+          </ApplyLink>
         </div>
       </div>
     </div>
