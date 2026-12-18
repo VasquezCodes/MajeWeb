@@ -829,17 +829,22 @@ function DashboardContent() {
     serviceName: '', amountPaid: '', totalPrice: '', notes: ''
   });
 
+  // Las rutas /api/admin comprueban en el servidor el token de Firebase de la sesión.
+  const adminFetch = async (url, options = {}) =>
+    fetch(url, { ...options, headers: { ...options.headers, Authorization: `Bearer ${await user.getIdToken()}` } });
+
   useEffect(() => { loadData(); }, []);
 
   const loadData = async () => {
     setLoading(true);
     try {
       const [bookingsRes, blockedRes] = await Promise.all([
-        fetch('/api/admin/bookings'),
-        fetch('/api/admin/blocked-days'),
+        adminFetch('/api/admin/bookings'),
+        adminFetch('/api/admin/blocked-days'),
       ]);
       const bookingsData = await bookingsRes.json();
       const blockedData = await blockedRes.json();
+      if (!bookingsRes.ok) alert(bookingsData.error || 'No se pudieron cargar las reservas');
       setBookings(bookingsData.bookings || []);
       setBlockedDays(blockedData.blockedDays || []);
     } catch (error) {
@@ -886,7 +891,7 @@ function DashboardContent() {
         price: Math.round(totalVal * 100),
         pricePaid: Math.round(paidVal * 100),
       };
-      const res = await fetch('/api/admin/bookings', {
+      const res = await adminFetch('/api/admin/bookings', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
@@ -910,7 +915,7 @@ function DashboardContent() {
     if (!confirm('¿Estás segura de cancelar esta reserva? Esta acción es irreversible.')) return;
     setActionLoading(true);
     try {
-      const res = await fetch(`/api/admin/bookings?id=${bookingId}`, { method: 'DELETE' });
+      const res = await adminFetch(`/api/admin/bookings?id=${bookingId}`, { method: 'DELETE' });
       if (res.ok) { loadData(); }
       else { const data = await res.json(); alert(data.error || 'Error al cancelar'); }
     } catch (error) { alert('Error de conexión'); }
@@ -932,7 +937,7 @@ function DashboardContent() {
         totalPrice: totalPriceCents, notes: manualForm.notes,
         isPresencial: manualForm.serviceType === 'presencial'
       };
-      const res = await fetch('/api/admin/manual-booking', {
+      const res = await adminFetch('/api/admin/manual-booking', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
@@ -962,7 +967,7 @@ function DashboardContent() {
     if (!blockDate) return alert('Selecciona fecha');
     setActionLoading(true);
     try {
-      const res = await fetch('/api/admin/blocked-days', {
+      const res = await adminFetch('/api/admin/blocked-days', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ date: blockDate, reason: blockReason }),
@@ -977,7 +982,7 @@ function DashboardContent() {
     if (!confirm('¿Desbloquear este día?')) return;
     setActionLoading(true);
     try {
-      const res = await fetch(`/api/admin/blocked-days?date=${date}`, { method: 'DELETE' });
+      const res = await adminFetch(`/api/admin/blocked-days?date=${date}`, { method: 'DELETE' });
       if (res.ok) loadData();
     } finally { setActionLoading(false); }
   };

@@ -10,7 +10,7 @@ import WhatsAppIcon from "./WhatsAppIcon";
  * - `variant`: estilo visual.
  * - El verde de WhatsApp se reserva al ícono (concepto monocromo).
  */
-const VARIANTS = {
+export const VARIANTS = {
   // Espresso sólido sobre fondo claro (CTA principal)
   solid:
     "bg-spa-espresso text-spa-cream hover:bg-spa-espresso/90 border border-spa-espresso",
@@ -25,7 +25,11 @@ const VARIANTS = {
     "bg-transparent text-spa-cream hover:bg-spa-cream hover:text-spa-taupe-dark border border-spa-cream/70",
 };
 
-const SIZES = {
+// Base compartida con los botones que no son de WhatsApp (p. ej. "Aplicar").
+export const BUTTON_BASE =
+  "group inline-flex items-center justify-center font-semibold uppercase tracking-wide rounded-full transition-all duration-300 hover:scale-[1.02] active:scale-100";
+
+export const SIZES = {
   sm: "px-5 py-2.5 text-sm gap-2",
   md: "px-7 py-3.5 text-[15px] gap-2.5",
   lg: "px-9 py-5 text-base gap-3",
@@ -56,7 +60,7 @@ export default function WhatsAppCTA({
       target="_blank"
       rel="noopener noreferrer"
       onClick={handleClick}
-      className={`group inline-flex items-center justify-center font-semibold uppercase tracking-wide rounded-full transition-all duration-300 hover:scale-[1.02] active:scale-100 ${VARIANTS[variant]} ${SIZES[size]} ${className}`}
+      className={`${BUTTON_BASE} ${VARIANTS[variant]} ${SIZES[size]} ${className}`}
     >
       {showIcon && (
         <WhatsAppIcon
