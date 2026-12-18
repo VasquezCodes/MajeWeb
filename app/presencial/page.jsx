@@ -145,7 +145,6 @@ export default function PresencialPage() {
         // Enforce the new images based on ID if the DB one is old or missing
         if (course.id.includes('manicura')) return '/nuevasImg/manicuraRusaFecha.jpeg';
         if (course.id.includes('dual')) return '/carruselMaje/sistemaDual.jpg';
-        if (course.id.includes('poly')) return '/carruselMaje/polyGel.jpg';
         return course.image || '/placeholder.jpg';
     };
 
@@ -320,7 +319,6 @@ export default function PresencialPage() {
                                                                         "Soporte post-curso (1 mes)",
                                                                         "Guías digitales de proveedores",
                                                                         "Guía teórica completa",
-                                                                        "E-book de marketing",
                                                                         "Kit de práctica profesional",
                                                                         "Certificado de participación",
                                                                         "Almuerzo incluido"
