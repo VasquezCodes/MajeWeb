@@ -18,7 +18,7 @@ import {
     DialogTrigger,
 } from "@/components/ui/dialog"
 import Image from 'next/image';
-import { CheckIcon, ArrowRightIcon, CreditCardIcon, CalendarDaysIcon, BanknotesIcon } from '@heroicons/react/24/outline';
+import { CheckIcon, ArrowRightIcon, CreditCardIcon, BanknotesIcon } from '@heroicons/react/24/outline';
 import { MessageCircle, X, Copy, Check } from 'lucide-react';
 import { CheckCircleIcon, XMarkIcon } from '@heroicons/react/24/solid';
 
@@ -93,30 +93,6 @@ export default function PresencialPage() {
 
             if (!response.ok) {
                 throw new Error(data.error || 'Error al iniciar pago');
-            }
-
-            window.location.href = data.url;
-        } catch (error) {
-            console.error(error);
-            alert(error.message);
-            setProcessing(null);
-        }
-    };
-
-    // Handle 30% reservation payment
-    const handleReservationPayment = async (courseId) => {
-        setProcessing(courseId);
-        try {
-            const response = await fetch('/api/presencial/checkout-reservation', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ courseId }),
-            });
-
-            const data = await response.json();
-
-            if (!response.ok) {
-                throw new Error(data.error || 'Error al iniciar reserva');
             }
 
             window.location.href = data.url;
@@ -391,12 +367,8 @@ export default function PresencialPage() {
                         }
 
                         const rawPrice = finalPrice / 100;
-                        const rawRes = rawPrice * 0.3;
-                        const rawRem = rawPrice * 0.7;
 
                         const priceUSD = rawPrice % 1 === 0 ? rawPrice.toFixed(0) : rawPrice.toFixed(2);
-                        const reservationUSD = rawRes % 1 === 0 ? rawRes.toFixed(0) : rawRes.toFixed(2);
-                        const remainingUSD = rawRem % 1 === 0 ? rawRem.toFixed(0) : rawRem.toFixed(2);
 
                         return (
                             <div className="relative">
@@ -454,37 +426,7 @@ export default function PresencialPage() {
                                         </Button>
                                     </div>
 
-                                    {/* Opción 2: Reserva 30% */}
-                                    <div className="bg-zinc-50 border-2 border-zinc-200 rounded-2xl p-5 space-y-3">
-                                        <div className="flex items-start gap-3">
-                                            <div className="flex-shrink-0 w-10 h-10 rounded-full bg-zinc-100 flex items-center justify-center">
-                                                <CalendarDaysIcon className="h-5 w-5 text-zinc-700" />
-                                            </div>
-                                            <div className="flex-1">
-                                                <h4 className="text-lg font-serif font-bold text-zinc-900 mb-1">
-                                                    Reserva tu Cupo
-                                                </h4>
-                                                <p className="text-sm text-zinc-600 mb-2">
-                                                    Asegura tu lugar con el <strong>30% del total</strong>. El saldo restante <strong>(${remainingUSD} USD)</strong> se debe abonar 3 días antes de la clase. Se te comunicará por interno.
-                                                </p>
-                                                <div className="text-2xl font-serif font-bold text-zinc-900">
-                                                    ${reservationUSD} USD
-                                                </div>
-                                                <p className="text-xs text-zinc-500 mt-1 italic">
-                                                    * El saldo pendiente se abona 3 días antes
-                                                </p>
-                                            </div>
-                                        </div>
-                                        <Button
-                                            onClick={() => handleReservationPayment(selectedCourse.id)}
-                                            disabled={processing === selectedCourse.id}
-                                            className="w-full h-12 bg-zinc-900 hover:bg-black text-white font-bold uppercase tracking-widest"
-                                        >
-                                            {processing === selectedCourse.id ? 'Procesando...' : 'Reservar con 30%'}
-                                        </Button>
-                                    </div>
-
-                                    {/* Opción 3: Zelle / Transferencia */}
+                                    {/* Opción 2: Zelle / Transferencia */}
                                     <div className="bg-zinc-50 border-2 border-zinc-200 rounded-2xl p-5 space-y-3">
                                         <div className="flex items-start gap-3">
                                             <div className="flex-shrink-0 w-10 h-10 rounded-full bg-zinc-100 flex items-center justify-center">
