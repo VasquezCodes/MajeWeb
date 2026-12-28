@@ -17,16 +17,27 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      setUser(user);
+    let activo = true;
+    const unsubscribe = onAuthStateChanged(auth, async (cuenta) => {
+      const token = await cuenta?.getIdTokenResult().catch(() => null);
+      if (!activo || cuenta !== auth.currentUser) return;
+      setUser(token?.claims.admin === true ? cuenta : null);
       setLoading(false);
     });
 
-    return unsubscribe;
+    return () => {
+      activo = false;
+      unsubscribe();
+    };
   }, []);
 
   const login = async (email, password) => {
-    return signInWithEmailAndPassword(auth, email, password);
+    const credencial = await signInWithEmailAndPassword(auth, email, password);
+    if ((await credencial.user.getIdTokenResult()).claims.admin !== true) {
+      await signOut(auth);
+      throw Object.assign(new Error('Sin permiso de administración'), { code: 'auth/not-admin' });
+    }
+    return credencial;
   };
 
   const logout = async () => {

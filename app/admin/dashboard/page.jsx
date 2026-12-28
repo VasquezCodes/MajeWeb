@@ -1,7 +1,9 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import { useCallback, useState, useEffect } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import RegistroManual, { AvisoDeReserva } from './RegistroManual';
 import { useAuth } from '@/contexts/AuthContext';
 import AdminProtectedRoute from '@/components/AdminProtectedRoute';
 import {
@@ -11,22 +13,18 @@ import {
   Mail,
   Trash2,
   X,
-  Plus,
   LogOut,
   CheckCircle2,
   AlertTriangle,
-  Search,
+  LinkIcon,
   Check,
   Ban,
-  DollarSign,
   Pencil
 } from 'lucide-react';
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
 import {
   Dialog,
   DialogContent,
@@ -34,16 +32,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import { Separator } from "@/components/ui/separator"
 
 /* ─── Design System ─────────────────────────────────────────────────── */
 const dashStyles = `
@@ -246,7 +235,7 @@ const dashStyles = `
   }
 
   @media (min-width: 640px) {
-    .adm-actions { flex-direction: row; }
+    .adm-actions { flex-direction: row; flex-wrap: wrap; }
   }
 
   .adm-btn-primary {
@@ -808,20 +797,12 @@ function DashboardContent() {
   const [pastCollapsed, setPastCollapsed] = useState(true);
 
   const [showBlockModal, setShowBlockModal] = useState(false);
-  const [showManualModal, setShowManualModal] = useState(false);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [successMessage, setSuccessMessage] = useState({ title: '', description: '' });
 
   const [blockDate, setBlockDate] = useState('');
   const [blockReason, setBlockReason] = useState('');
-
-  const [manualForm, setManualForm] = useState({
-    clientName: '', clientEmail: '', clientPhone: '',
-    serviceType: 'mentoria', serviceName: 'Mentoria 1:1',
-    serviceId: 'manual_service', bookingDate: '',
-    paymentType: 'full', amountPaid: '', totalPrice: '', notes: ''
-  });
 
   const [editingId, setEditingId] = useState(null);
   const [editForm, setEditForm] = useState({
@@ -830,13 +811,10 @@ function DashboardContent() {
   });
 
   // Las rutas /api/admin comprueban en el servidor el token de Firebase de la sesión.
-  const adminFetch = async (url, options = {}) =>
-    fetch(url, { ...options, headers: { ...options.headers, Authorization: `Bearer ${await user.getIdToken()}` } });
+  const adminFetch = useCallback(async (url, options = {}) =>
+    fetch(url, { ...options, headers: { ...options.headers, Authorization: `Bearer ${await user.getIdToken()}` } }), [user]);
 
-  useEffect(() => { loadData(); }, []);
-
-  const loadData = async () => {
-    setLoading(true);
+  const loadData = useCallback(async () => {
     try {
       const [bookingsRes, blockedRes] = await Promise.all([
         adminFetch('/api/admin/bookings'),
@@ -852,7 +830,9 @@ function DashboardContent() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [adminFetch]);
+
+  useEffect(() => { loadData(); }, [loadData]);
 
   const handleLogout = async () => {
     try { await logout(); router.push('/admin/login'); }
@@ -918,49 +898,8 @@ function DashboardContent() {
       const res = await adminFetch(`/api/admin/bookings?id=${bookingId}`, { method: 'DELETE' });
       if (res.ok) { loadData(); }
       else { const data = await res.json(); alert(data.error || 'Error al cancelar'); }
-    } catch (error) { alert('Error de conexión'); }
+    } catch { alert('Error de conexión'); }
     finally { setActionLoading(false); }
-  };
-
-  const handleManualBookingSubmit = async () => {
-    setActionLoading(true);
-    try {
-      const finalServiceName = manualForm.serviceName;
-      const finalDate = manualForm.bookingDate || null;
-      const amountPaidCents = Math.round(parseFloat(manualForm.amountPaid) * 100);
-      const totalPriceCents = Math.round(parseFloat(manualForm.totalPrice) * 100);
-      const payload = {
-        clientName: manualForm.clientName, clientEmail: manualForm.clientEmail,
-        clientPhone: manualForm.clientPhone, serviceId: manualForm.serviceId || 'manual_id',
-        serviceName: finalServiceName, bookingDate: finalDate,
-        paymentType: manualForm.paymentType, amountPaid: amountPaidCents,
-        totalPrice: totalPriceCents, notes: manualForm.notes,
-        isPresencial: manualForm.serviceType === 'presencial'
-      };
-      const res = await adminFetch('/api/admin/manual-booking', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      if (res.ok) {
-        setShowManualModal(false);
-        setManualForm({
-          clientName: '', clientEmail: '', clientPhone: '',
-          serviceType: 'mentoria', serviceName: 'Mentoria 1:1',
-          serviceId: 'manual_service', bookingDate: '', paymentType: 'full',
-          amountPaid: '', totalPrice: '', notes: ''
-        });
-        loadData();
-        setSuccessMessage({ title: '¡Reserva Creada!', description: 'Se ha registrado el pago y enviado el email de confirmación correctamente.' });
-        setShowSuccessModal(true);
-      } else {
-        const d = await res.json(); alert(d.error || 'Falló la creación');
-      }
-    } catch (e) {
-      console.error(e); alert('Error conectando con servidor');
-    } finally {
-      setActionLoading(false);
-    }
   };
 
   const handleBlockDay = async () => {
@@ -989,6 +928,7 @@ function DashboardContent() {
 
   const formatDate = (dateStr) => {
     if (!dateStr) return '';
+    if (dateStr === 'Sin Fecha') return 'Sin fecha';
     try {
       const [y, m, d] = dateStr.split('-');
       const date = new Date(y, m - 1, d);
@@ -1110,14 +1050,23 @@ function DashboardContent() {
 
           {/* ── Actions ── */}
           <div className="adm-actions">
-            <button className="adm-btn-primary" onClick={() => setShowManualModal(true)}>
-              <Plus size={15} />
-              Nueva Reserva Manual
-            </button>
+            <RegistroManual adminFetch={adminFetch} alRegistrar={mensaje => {
+              loadData();
+              setSuccessMessage(mensaje);
+              setShowSuccessModal(true);
+            }} />
             <button className="adm-btn-secondary" onClick={() => setShowBlockModal(true)}>
               <Ban size={15} />
               Bloquear Día
             </button>
+            <Link href="/admin/alumnas" className="adm-btn-secondary">
+              <Users size={15} aria-hidden="true" />
+              Alumnas
+            </Link>
+            <Link href="/admin/enlace-vip" className="adm-btn-secondary">
+              <LinkIcon size={15} aria-hidden="true" />
+              Enlace VIP
+            </Link>
           </div>
 
           {/* ── Filter Bar ── */}
@@ -1230,6 +1179,7 @@ function DashboardContent() {
                                         {booking.notes && (
                                           <span className="adm-note-chip">📌 {booking.notes}</span>
                                         )}
+                                        <AvisoDeReserva booking={booking} />
                                       </div>
 
                                       {/* Payment */}
@@ -1347,6 +1297,7 @@ function DashboardContent() {
                                             <span className="adm-meta-item"><Phone size={13} />{booking.buyer?.phone || booking.clientPhone}</span>
                                           </div>
                                           {booking.notes && <span className="adm-note-chip">📌 {booking.notes}</span>}
+                                          <AvisoDeReserva booking={booking} />
                                         </div>
                                         <div className="adm-payment-panel">
                                           <div className="adm-payment-row">
@@ -1400,132 +1351,6 @@ function DashboardContent() {
         </main>
 
         {/* ══════════════════════════════ MODALS ══════════════════════════════ */}
-
-        {/* Manual Booking */}
-        <Dialog open={showManualModal} onOpenChange={setShowManualModal}>
-          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-            <DialogHeader>
-              <DialogTitle className="font-playfair" style={{ fontFamily: 'Playfair Display, serif', fontSize: '1.2rem' }}>
-                Nueva Reserva Manual
-              </DialogTitle>
-              <DialogDescription>
-                Registra un pago por Zelle / Cash. Se enviará email de confirmación.
-              </DialogDescription>
-            </DialogHeader>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', paddingTop: '0.5rem' }}>
-
-              {/* Cliente */}
-              <div className="adm-dialog-section">
-                <p className="adm-dialog-section-title">Datos del Cliente</p>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.875rem' }}>
-                  <div style={{ gridColumn: '1' }}>
-                    <Label style={{ fontSize: '0.78rem', color: 'var(--adm-text-md)' }}>Nombre Completo</Label>
-                    <Input className="mt-1" placeholder="Ej: María Pérez" value={manualForm.clientName}
-                      onChange={e => setManualForm({ ...manualForm, clientName: e.target.value })} />
-                  </div>
-                  <div>
-                    <Label style={{ fontSize: '0.78rem', color: 'var(--adm-text-md)' }}>Teléfono</Label>
-                    <Input className="mt-1" placeholder="+1..." value={manualForm.clientPhone}
-                      onChange={e => setManualForm({ ...manualForm, clientPhone: e.target.value })} />
-                  </div>
-                  <div style={{ gridColumn: '1 / -1' }}>
-                    <Label style={{ fontSize: '0.78rem', color: 'var(--adm-text-md)' }}>Email (para confirmación)</Label>
-                    <Input className="mt-1" type="email" placeholder="cliente@email.com" value={manualForm.clientEmail}
-                      onChange={e => setManualForm({ ...manualForm, clientEmail: e.target.value })} />
-                  </div>
-                </div>
-              </div>
-
-              {/* Servicio */}
-              <div className="adm-dialog-section">
-                <p className="adm-dialog-section-title">Servicio & Fecha</p>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.875rem' }}>
-                  <div>
-                    <Label style={{ fontSize: '0.78rem', color: 'var(--adm-text-md)' }}>Tipo de Servicio</Label>
-                    <Select value={manualForm.serviceType} onValueChange={v => setManualForm({ ...manualForm, serviceType: v })}>
-                      <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="mentoria">Mentoria Online (1:1)</SelectItem>
-                        <SelectItem value="presencial">Clase Presencial</SelectItem>
-                        <SelectItem value="custom">Otro / Personalizado</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div>
-                    <Label style={{ fontSize: '0.78rem', color: 'var(--adm-text-md)' }}>Nombre del Servicio</Label>
-                    <div className="mt-1" style={{ display: 'flex', gap: '0.5rem' }}>
-                      <Input placeholder="Nombre del servicio..." value={manualForm.serviceName}
-                        onChange={e => setManualForm({ ...manualForm, serviceName: e.target.value })} />
-                      <Select onValueChange={(v) => {
-                        setManualForm({ ...manualForm, serviceName: v, totalPrice: v.includes('Presencial') ? '800' : '200' });
-                      }}>
-                        <SelectTrigger style={{ width: '40px', padding: '0 8px' }}>
-                          <span className="sr-only">Elegir</span>
-                          <Search size={14} style={{ opacity: 0.5 }} />
-                        </SelectTrigger>
-                        <SelectContent align="end">
-                          <SelectItem value="Mentoria 1:1 - Nail Business">Mentoria Business</SelectItem>
-                          <SelectItem value="Clase Presencial Grupal">Clase Presencial</SelectItem>
-                          <SelectItem value="Taller de Diseño">Taller de Diseño</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-                  <div style={{ gridColumn: '1 / -1' }}>
-                    <Label style={{ fontSize: '0.78rem', color: 'var(--adm-text-md)' }}>Fecha de Reserva <span style={{ color: 'var(--adm-text-sm)' }}>(Opcional)</span></Label>
-                    <Input className="mt-1" type="date" value={manualForm.bookingDate}
-                      onChange={e => setManualForm({ ...manualForm, bookingDate: e.target.value })} />
-                    <p style={{ fontSize: '0.7rem', color: 'var(--adm-text-sm)', marginTop: '0.25rem' }}>Si se deja vacío, no bloquea calendario.</p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Pago */}
-              <div className="adm-dialog-section" style={{ background: 'rgba(122,173,138,0.06)', borderColor: 'rgba(122,173,138,0.25)' }}>
-                <p className="adm-dialog-section-title" style={{ color: 'var(--adm-green)' }}>Detalles del Pago</p>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.875rem' }}>
-                  <div>
-                    <Label style={{ fontSize: '0.78rem', color: 'var(--adm-text-md)' }}>Tipo Pago</Label>
-                    <Select value={manualForm.paymentType} onValueChange={v => setManualForm({ ...manualForm, paymentType: v })}>
-                      <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="full">Pago Completo</SelectItem>
-                        <SelectItem value="reservation">Reserva (30%)</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div>
-                    <Label style={{ fontSize: '0.78rem', color: 'var(--adm-text-md)' }}>Precio Total ($)</Label>
-                    <Input className="mt-1" type="number" placeholder="0.00" value={manualForm.totalPrice}
-                      onChange={e => setManualForm({ ...manualForm, totalPrice: e.target.value })} />
-                  </div>
-                  <div>
-                    <Label style={{ fontSize: '0.78rem', color: 'var(--adm-text-md)' }}>Pagado Hoy ($)</Label>
-                    <Input className="mt-1" type="number" placeholder="0.00" value={manualForm.amountPaid}
-                      onChange={e => setManualForm({ ...manualForm, amountPaid: e.target.value })} />
-                  </div>
-                </div>
-                <div style={{ marginTop: '0.75rem' }}>
-                  <Label style={{ fontSize: '0.78rem', color: 'var(--adm-text-md)' }}>Notas Internas</Label>
-                  <Input className="mt-1" placeholder="Ej: Pagó por Zelle ref 12345" value={manualForm.notes}
-                    onChange={e => setManualForm({ ...manualForm, notes: e.target.value })} />
-                </div>
-              </div>
-            </div>
-
-            <DialogFooter className="mt-2">
-              <Button variant="outline" onClick={() => setShowManualModal(false)}>Cancelar</Button>
-              <Button
-                onClick={handleManualBookingSubmit}
-                disabled={actionLoading}
-                style={{ background: 'var(--adm-rose)', color: '#fff' }}
-              >
-                {actionLoading ? 'Procesando...' : 'Crear Reserva'}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
 
         {/* Block Day */}
         <Dialog open={showBlockModal} onOpenChange={setShowBlockModal}>
@@ -1632,7 +1457,9 @@ function DashboardContent() {
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 margin: '0 auto 1rem'
               }}>
-                <Check size={22} style={{ color: 'var(--adm-green)' }} />
+                {successMessage.warning
+                  ? <AlertTriangle size={22} className="text-amber-800" />
+                  : <Check size={22} style={{ color: 'var(--adm-green)' }} />}
               </div>
               <DialogTitle style={{ textAlign: 'center', fontFamily: 'Playfair Display, serif', fontSize: '1.2rem' }}>
                 {successMessage.title}

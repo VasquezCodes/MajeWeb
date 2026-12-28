@@ -17,9 +17,7 @@ export default function PresencialPromoBadge() {
 
             {/* Texto */}
             <span className="text-xs md:text-sm font-bold tracking-wide">
-                <span className="text-brand-pink">2026</span>
-                <span className="mx-1.5 text-brand-gray-light/50">|</span>
-                <span>Clases Presenciales</span>
+                <span className="text-brand-pink">Clases presenciales</span>
                 <span className="mx-1.5 text-brand-gray-light/50">|</span>
                 <span className="text-brand-gray-light">Orlando, FL 🇺🇸</span>
             </span>

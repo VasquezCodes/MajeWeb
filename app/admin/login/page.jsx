@@ -247,12 +247,12 @@ export default function AdminLoginPage() {
       await login(email, password);
       router.push('/admin/dashboard');
     } catch (err) {
-      console.error('Error de login:', err);
-
       let errorMessage = 'Error al iniciar sesión. Intenta nuevamente.';
 
       if (err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password') {
         errorMessage = 'Email o contraseña incorrectos.';
+      } else if (err.code === 'auth/not-admin') {
+        errorMessage = 'Esta cuenta no tiene acceso al panel. Las alumnas entran en /alumnas.';
       } else if (err.code === 'auth/user-not-found') {
         errorMessage = 'No existe un usuario con este email.';
       } else if (err.code === 'auth/invalid-email') {

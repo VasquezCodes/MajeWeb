@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 
-import getStripe from '@/lib/getStripe';
+import { CURSOS, cotizarAcademia, diasDeGrupo, esBlackFriday, esDiaDeMentoria, fechaAcademia, sumarDias } from '@/lib/pagos.mjs';
+import { waLink } from '@/lib/whatsapp';
 import { db } from '@/lib/firebase';
 import { collection, getDocs } from 'firebase/firestore';
 
@@ -22,7 +23,6 @@ function formatearFechaSimple(dateStr) {
 // Iconos
 import {
   AcademicCapIcon,
-  PencilSquareIcon,
   CalendarDaysIcon,
   ShoppingBagIcon,
   CheckCircleIcon,
@@ -37,11 +37,9 @@ import {
   StarIcon,
   DocumentTextIcon,
   ArrowRightIcon, // Added ArrowRightIcon
-  BanknotesIcon,
 } from '@heroicons/react/24/solid';
 import {
   MessageCircle,
-  PlayCircle,
   Copy,
   Check
 } from 'lucide-react';
@@ -55,15 +53,15 @@ import {
 } from "@/components/ui/dialog"
 
 // --- Helper de pago con Stripe (Pago Completo) ---
-async function iniciarPago(cart, bookingDates, packageInfo = null) {
+async function iniciarPago(cart, bookingDates, totalCentavos) {
   try {
     const res = await fetch('/api/checkout', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        cart,
+        cart: cart.map(({ id }) => ({ id })),
         bookingDates,
-        packageInfo
+        totalCentavos
       }),
     });
     const data = await res.json();
@@ -82,37 +80,31 @@ async function iniciarPago(cart, bookingDates, packageInfo = null) {
 const courses = [
   {
     id: "builder-gel",
-    title: "MANICURA RUSA & BUILDER GEL",
+    title: CURSOS["builder-gel"].title,
     description:
       "Capacitación intensiva de 6-8 horas. Perfecciona la limpieza profunda de cutícula y la nivelación con builder gel para un acabado impecable.",
     imageUrl: "/portadasMentoriasNueva/MANICURA RUSA_.jpg",
     tags: ["Técnica Rusa", "Builder Gel", "Nivelación Perfecta"],
-    price: 1197.00,
-    originalPrice: null,
     format: "Método VIP Presencial",
     duration: "6-8 horas",
   },
   {
     id: "dual-system",
-    title: "SISTEMA DUAL PRO",
+    title: CURSOS["dual-system"].title,
     description:
       "Capacitación intensiva de 6-8 horas. Domina la construcción rápida y estructural con moldes dual system y la versatilidad del builder gel.",
     imageUrl: "/portadasMentoriasNueva/SISTEMA DUAL_.jpg",
     tags: ["Dual System", "Builder Gel", "Estructura Rápida"],
-    price: 1197.00,
-    originalPrice: null,
     format: "Método VIP Presencial",
     duration: "6-8 horas",
   },
   {
     id: "pedicura-pro",
-    title: "PEDICURA PRO",
+    title: CURSOS["pedicura-pro"].title,
     description:
       "Capacitación intensiva de 6-8 horas. Eleva tu servicio de pedicura a un nivel profesional, enfocándote en técnicas avanzadas, higiene y spa.",
     imageUrl: "/portadasMentoriasNueva/PEDICURA_PRO.jpg",
     tags: ["Pedicura Pro", "Servicio Spa", "Técnica Avanzada"],
-    price: 1197.00,
-    originalPrice: null,
     format: "Método VIP Presencial",
     duration: "6-8 horas",
   },
@@ -331,18 +323,19 @@ const courseTemarios = {
   },
 };
 
-// --- Horarios disponibles (definir después según reglas) ---
-// --- Helper: Verificar si un día es disponible (Sábado=6, Domingo=0, Lunes=1) ---
-function isDayAvailable(date) {
-  const day = date.getDay();
-  return day === 0 || day === 1 || day === 6;
+// Se usa el día de la academia, incluso si la alumna está en otra zona horaria.
+function suscribirFecha(actualizar) {
+  const timer = setInterval(actualizar, 60000);
+  return () => clearInterval(timer);
 }
+
+const fechaCalendario = (date) =>
+  [date.getFullYear(), date.getMonth() + 1, date.getDate()].map(n => String(n).padStart(2, '0')).join('-');
 
 // --- Componente de Calendario ---
 function CalendarPicker({ selectedDate, onSelectDate, bookedDates, presencialDates }) {
   const [currentMonth, setCurrentMonth] = useState(() => {
-    const today = new Date();
-    today.setDate(today.getDate() + 14); // Empezar 14 días adelante
+    const today = new Date(sumarDias(fechaAcademia(), 14) + 'T12:00:00');
     return new Date(today.getFullYear(), today.getMonth(), 1);
   });
 
@@ -362,26 +355,19 @@ function CalendarPicker({ selectedDate, onSelectDate, bookedDates, presencialDat
     }
 
     // Días del mes
-    const minDate = new Date();
-    minDate.setDate(minDate.getDate() + 14); // Mínimo 14 días adelante
-    minDate.setHours(0, 0, 0, 0);
+    const minDate = sumarDias(fechaAcademia(), 14);
 
     for (let day = 1; day <= daysCount; day++) {
       const date = new Date(year, month, day);
-      const isPast = date < minDate;
-      const dateString = date.toISOString().split('T')[0];
+      const dateString = fechaCalendario(date);
       const isAlreadyBooked = bookedDates.has(dateString);
       const isGroupClass = presencialDates?.has(dateString);
-      const isWorkingDay = isDayAvailable(date);
-
-      // Group class takes precedence over availability, but not past dates
-      const isAvailable = isWorkingDay && !isPast && !isAlreadyBooked && !isGroupClass;
+      const isAvailable = esDiaDeMentoria(dateString, minDate) && !isAlreadyBooked && !isGroupClass;
 
       days.push({
         date,
         day,
         isAvailable,
-        isPast,
         isAlreadyBooked,
         isGroupClass,
       });
@@ -458,7 +444,7 @@ function CalendarPicker({ selectedDate, onSelectDate, bookedDates, presencialDat
             return <div key={`empty-${index}`} className="aspect-square" />;
           }
 
-          const { date, day, isAvailable, isPast, isAlreadyBooked, isGroupClass } = dayInfo;
+          const { date, day, isAvailable, isAlreadyBooked, isGroupClass } = dayInfo;
           const isSelected = isSelectedDate(date);
 
           return (
@@ -535,67 +521,25 @@ export default function AcademiaPage() {
   const [presencialDates, setPresencialDates] = useState(new Set()); // New state for group classes
   const [showPaymentOptions, setShowPaymentOptions] = useState(false);
 
-  // --- Estado para manejar la promoción (Client-side only para evitar Hydration Mismatch) ---
-  const [clientPromoStatus, setClientPromoStatus] = useState('STANDARD');
-
+  const dialogoPago = useRef(null);
+  const tituloPago = useRef(null);
   useEffect(() => {
-    const now = new Date();
-    const year = now.getFullYear();
-
-    // Black Friday: Jueves 27 Nov - Lunes 1 Dic
-    const bfStart = new Date(year, 10, 28, 0, 0, 0);
-    const bfEnd = new Date(year, 11, 1, 23, 59, 59);
-
-    // Para pruebas: Descomentar para simular fechas
-    // const now = new Date(year, 10, 28, 10, 0, 0); // Simular BF
-
-    if (now >= bfStart && now <= bfEnd) {
-      setClientPromoStatus('BF');
-    } else {
-      setClientPromoStatus('STANDARD');
-    }
-  }, []);
-
-  const { finalCart, totalPrice, packageType, discount } = useMemo(() => {
-    const mentoriaCount = cart.length;
-
-    // Determinar el tipo de paquete y descuento
-    let packageName = null;
-    let discountPercent = 0;
-
-    if (clientPromoStatus === 'BF') {
-      // Black Friday: 20% en todo, sin paquetes escalonados
-      packageName = 'BLACK FRIDAY';
-      discountPercent = 20;
-    } else if (clientPromoStatus === 'CM') {
-      // Cyber Monday: 30% en todo, sin paquetes escalonados
-      packageName = 'CYBER MONDAY';
-      discountPercent = 30;
-    } else if (mentoriaCount === 2) {
-      packageName = 'GOLD';
-      discountPercent = 15;
-    } else if (mentoriaCount >= 3) {
-      packageName = 'PLATINUM';
-      discountPercent = 20;
-    }
-
-    const finalCart = discountPercent
-      ? cart.map(item => ({
-        ...item,
-        price: Math.round(item.price * (1 - discountPercent / 100)),
-        originalPrice: item.price,
-      }))
-      : cart;
-
+    if (!showBookingModal) return;
+    dialogoPago.current?.scrollTo({ top: 0 });
+    tituloPago.current?.focus({ preventScroll: true });
+  }, [showBookingModal, showPaymentOptions]);
+  const [pagando, setPagando] = useState(false);
+  const hoy = useSyncExternalStore(suscribirFecha, fechaAcademia, () => '');
+  const { finalCart, totalCentavos, packageType, discount } = useMemo(() => {
+    const cotizacion = cotizarAcademia(cart, hoy);
+    if (!cotizacion) return { finalCart: [], totalCentavos: 0, packageType: null, discount: 0 };
     return {
-      finalCart,
-      totalPrice: finalCart.reduce((sum, item) => sum + item.price * item.quantity, 0),
-      packageType: packageName,
-      discount: discountPercent,
+      ...cotizacion,
+      finalCart: cotizacion.finalCart.map((item, index) => ({ ...cart[index], ...item })),
     };
-  }, [cart, clientPromoStatus]);
-
-  const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+  }, [cart, hoy]);
+  const totalPrice = totalCentavos / 100;
+  const totalItems = cart.length;
   const allDatesSelected = useMemo(
     () => finalCart.every(item => !!bookingDates[item.id]),
     [finalCart, bookingDates]
@@ -614,37 +558,12 @@ export default function AcademiaPage() {
   useEffect(() => {
     const fetchBookedDates = async () => {
       try {
-        const publicBookingsCol = collection(db, 'publicBookedDays');
-        const snapshot = await getDocs(publicBookingsCol);
-        const dates = new Set(snapshot.docs.map(doc => doc.id));
-        setBookedDates(dates);
-        console.log('Fechas ocupadas cargadas:', dates);
-
-        // Fetch Presencial Courses to block dates
-        const presencialCol = collection(db, 'presencial_courses');
-        const presencialSnapshot = await getDocs(presencialCol);
-        const pDates = new Set();
-
-        presencialSnapshot.docs.forEach(doc => {
-          const data = doc.data();
-          if (data.startDate) {
-            // Parse start date "YYYY-MM-DD"
-            const [y, m, d] = data.startDate.split('-').map(Number);
-            const start = new Date(y, m - 1, d);
-
-            // Add start date
-            const startStr = start.toISOString().split('T')[0];
-            pDates.add(startStr);
-
-            // Add next day (assuming 2 day courses as per design)
-            const nextDay = new Date(start);
-            nextDay.setDate(nextDay.getDate() + 1);
-            const nextDayStr = nextDay.toISOString().split('T')[0];
-            pDates.add(nextDayStr);
-          }
-        });
-        setPresencialDates(pDates);
-        console.log('Fechas de clases grupales cargadas:', pDates);
+        const [snapshot, presencialSnapshot] = await Promise.all([
+          getDocs(collection(db, 'publicBookedDays')),
+          getDocs(collection(db, 'presencial_courses')),
+        ]);
+        setBookedDates(new Set(snapshot.docs.map(doc => doc.id)));
+        setPresencialDates(new Set(presencialSnapshot.docs.flatMap(doc => diasDeGrupo(doc.data().startDate))));
 
       } catch (error) {
         console.error("Error cargando fechas ocupadas:", error);
@@ -683,6 +602,7 @@ export default function AcademiaPage() {
 
   const handleCheckout = () => {
     if (finalCart.length === 0) return;
+    setShowCart(false);
     setShowBookingModal(true);
   };
 
@@ -703,18 +623,17 @@ export default function AcademiaPage() {
     setShowPaymentOptions(true);
   };
 
-  const handleFullPayment = () => {
-    const packageInfo = packageType ? { type: packageType, discount } : null;
-    iniciarPago(finalCart, bookingPayload, packageInfo);
+  const handleFullPayment = async () => {
+    if (pagando) return;
+    setPagando(true);
+    try {
+      await iniciarPago(finalCart, bookingPayload, totalCentavos);
+    } finally {
+      setPagando(false);
+    }
   };
 
-  // --- Preparar cursos para mostrar (sin precio: solo el % de la promo activa) ---
-  const displayCourses = useMemo(() => {
-    let discountPct = 0;
-    if (clientPromoStatus === 'BF') discountPct = 20;
-    if (clientPromoStatus === 'CM') discountPct = 30;
-    return courses.map(course => ({ ...course, discountPct }));
-  }, [clientPromoStatus]);
+  const displayCourses = courses.map(course => ({ ...course, discountPct: esBlackFriday(hoy) ? 20 : 0 }));
 
   return (
     <div className="space-y-20 md:space-y-32 mb-24 md:mb-32 font-sans">
@@ -753,7 +672,7 @@ export default function AcademiaPage() {
               </h1>
 
               <p className="text-lg md:text-xl text-white lg:text-brand-text-light leading-relaxed max-w-xl font-light drop-shadow-lg lg:drop-shadow-none">
-                Consigue clientes de alto valor en 90 días. Muchas profesionales se frustran con malos cortes, esmalte corrido o clientas que no regresan. ¡Es momento de tomar acción!
+                Elige tu técnica, practica en persona con Maje y sigue avanzando con tus guías y el apoyo de la comunidad durante 60 días.
               </p>
 
               {/* Stats */}
@@ -1022,7 +941,7 @@ export default function AcademiaPage() {
           {/* Imagen 1 - Certificado */}
           <div className="relative group overflow-hidden rounded-3xl shadow-xl hover:shadow-2xl transition-all duration-500">
             <div className="relative aspect-[4/5] md:aspect-[3/4]">
-              <img
+              <Image fill sizes="(max-width: 768px) 100vw, 50vw"
                 src="/queAprenderan/IMG_5957.jpg"
                 alt="Certificado de Maje Nails Academy"
                 className="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-700"
@@ -1046,7 +965,7 @@ export default function AcademiaPage() {
           {/* Imagen 2 - Salón */}
           <div className="relative group overflow-hidden rounded-3xl shadow-xl hover:shadow-2xl transition-all duration-500">
             <div className="relative aspect-[4/5] md:aspect-[3/4]">
-              <img
+              <Image fill sizes="(max-width: 768px) 100vw, 50vw"
                 src="/queAprenderan/IMG_7539.jpg"
                 alt="Instalaciones de Maje Nails Academy"
                 className="w-full h-full object-cover object-center transform group-hover:scale-105 transition-transform duration-700"
@@ -1111,7 +1030,7 @@ export default function AcademiaPage() {
             {/* Columna de Imagen - Derecha */}
             <div className="relative order-1 lg:order-2">
               <div className="relative overflow-hidden rounded-3xl shadow-2xl aspect-[4/5] lg:aspect-[3/4]">
-                <img
+                <Image fill sizes="(max-width: 768px) 100vw, 50vw"
                   src="/queAprenderan/queAprenderan.jpg"
                   alt="Alumna de Maje Nails Academy trabajando"
                   className="w-full h-full object-cover object-center"
@@ -1135,7 +1054,7 @@ export default function AcademiaPage() {
             Paquetes Exclusivos
           </h2>
           <p className="text-lg md:text-xl text-brand-text-light font-light leading-relaxed">
-            Obtén descuentos increíbles al reservar múltiples mentorías.
+            Ahorra al elegir dos o tres programas en una misma compra.
           </p>
         </div>
 
@@ -1401,9 +1320,9 @@ export default function AcademiaPage() {
         setShowBookingModal(open);
         if (!open) setShowPaymentOptions(false);
       }}>
-        <DialogContent className="max-w-6xl w-full max-h-[90vh] overflow-y-auto p-0 border-0 bg-transparent shadow-none focus:outline-none [&>button]:hidden">
-          <div className="bg-gradient-to-br from-white via-white to-brand-pink/5 rounded-2xl sm:rounded-3xl shadow-2xl border border-white/50 relative">
-            <button
+        <DialogContent ref={dialogoPago} className="max-w-6xl w-full max-h-[90dvh] overflow-y-auto p-0 border-0 bg-white shadow-none focus:outline-none [&>button]:hidden">
+          <div className="min-w-0 bg-white rounded-2xl sm:rounded-3xl relative">
+            <button aria-label="Cerrar inscripción"
               onClick={() => {
                 setShowBookingModal(false);
                 setShowPaymentOptions(false);
@@ -1422,15 +1341,17 @@ export default function AcademiaPage() {
                     Paso Final
                   </span>
                 </div>
-                <DialogTitle className="text-2xl sm:text-3xl lg:text-4xl font-black text-brand-text mb-2 sm:mb-3 px-4 text-center">
-                  Selecciona tus fechas
+                <DialogTitle ref={tituloPago} tabIndex={-1} className="text-2xl sm:text-3xl lg:text-4xl font-black text-brand-text mb-2 sm:mb-3 px-4 text-center outline-none">
+                  {showPaymentOptions ? 'Elige tu forma de pago' : 'Selecciona tus fechas'}
                 </DialogTitle>
                 <DialogDescription className="text-sm sm:text-base lg:text-lg text-brand-text-light font-light max-w-2xl mx-auto px-4 text-center">
-                  Selecciona una fecha disponible (Sáb, Dom o Lun) para cada mentoría en tu carrito.
+                  {showPaymentOptions
+                    ? 'Cuando se confirme tu pago, tendrás 60 días de acceso al aula. Usa el correo con el que quieras entrar.'
+                    : 'Elige un sábado, domingo o lunes disponible para cada programa.'}
                 </DialogDescription>
               </div>
 
-              <div className="space-y-8 mb-6 sm:mb-8">
+              <div hidden={showPaymentOptions} className="space-y-8 mb-6 sm:mb-8">
                 {finalCart.map((item, index) => {
                   const selectedDateForThisCourse = bookingDates[item.id]
                     ? new Date(`${bookingDates[item.id]}T12:00:00`)
@@ -1462,7 +1383,7 @@ export default function AcademiaPage() {
                         <CalendarPicker
                           selectedDate={selectedDateForThisCourse}
                           onSelectDate={(date) => {
-                            const dateString = date.toISOString().split('T')[0];
+                            const dateString = fechaCalendario(date);
                             setBookingDates(prev => ({ ...prev, [item.id]: dateString }));
                           }}
                           bookedDates={blockedDates}
@@ -1478,11 +1399,11 @@ export default function AcademiaPage() {
                 <div className="bg-white rounded-2xl p-4 sm:p-6 mb-6 border-2 border-brand-pink/20 shadow-lg">
                   <h3 className="text-base sm:text-lg font-black text-brand-text mb-3 sm:mb-4 flex items-center gap-2">
                     <CheckCircleIcon className="h-5 w-5 sm:h-6 sm:w-6 text-brand-pink" />
-                    Resumen de tu reserva
+                    Resumen de tu inscripción
                   </h3>
                   <div className="space-y-3">
                     {finalCart.map(item => (
-                      <div key={item.id} className="flex justify-between items-center pb-2 border-b border-brand-gray-light/20">
+                      <div key={item.id} className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-1 pb-2 border-b border-brand-gray-light/20">
                         <span className="text-sm font-bold text-brand-text-light">{item.title}</span>
                         <span className="text-sm sm:text-base font-black text-brand-text capitalize">
                           {formatearFechaSimple(bookingPayload[item.id])}
@@ -1524,17 +1445,8 @@ export default function AcademiaPage() {
                   </button>
                 </div>
               ) : (
-                <div className="space-y-4 p-4 sm:p-0 border-t sm:border-t-0 border-brand-gray-light/20">
-                  <div className="text-center mb-4">
-                    <h3 className="text-xl sm:text-2xl font-black text-brand-text mb-2">
-                      Elige tu opción de pago
-                    </h3>
-                    <p className="text-sm text-brand-text-light">
-                      Selecciona cómo deseas realizar el pago de tu mentoría
-                    </p>
-                  </div>
-
-                  {/* Opción 1: Pago Completo */}
+                <div className="space-y-4">
+                  {/* Pago con Stripe */}
                   <div className="bg-gradient-to-br from-emerald-50 to-white border-2 border-emerald-200 rounded-2xl p-6 space-y-3">
                     <div className="flex items-start justify-between">
                       <div className="flex-1">
@@ -1542,7 +1454,7 @@ export default function AcademiaPage() {
                           💳 Pago Completo
                         </h4>
                         <p className="text-sm text-brand-text-light mb-3">
-                          Paga el monto total ahora. <strong>Aceptamos pagos en cuotas con Afterpay y Klarna.</strong>
+                          Paga con tarjeta o <strong>en cuotas con Afterpay o Klarna</strong>, sujeto a aprobación.
                         </p>
                         <div className="text-2xl font-black text-emerald-600">
                           ${totalPrice.toFixed(2)}
@@ -1551,10 +1463,11 @@ export default function AcademiaPage() {
                     </div>
                     <button
                       onClick={handleFullPayment}
+                      disabled={pagando}
                       className="w-full flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-4 text-base font-black text-white shadow-lg hover:bg-emerald-700 hover:shadow-xl transition-all duration-300 active:scale-95"
                     >
                       <CheckCircleIcon className="h-5 w-5" />
-                      Pagar Completo
+                      {pagando ? 'Abriendo pago…' : 'Pagar el total'}
                     </button>
                   </div>
 
@@ -1586,7 +1499,7 @@ export default function AcademiaPage() {
                             >
                               <div className="relative">
                                 <DialogTitle className="sr-only">Código QR Zelle</DialogTitle>
-                                <img
+                                <Image width={400} height={400} unoptimized
                                   src="/qrZelle/image.png"
                                   alt="QR Zelle"
                                   className="w-28 h-28 object-contain rounded-lg border bg-white shadow-sm group-hover:shadow-md transition-shadow"
@@ -1623,7 +1536,7 @@ export default function AcademiaPage() {
                       </div>
                     </div>
                     <a
-                      href={`https://wa.me/13213145268?text=Hola,%20adjunto%20comprobante%20de%20pago%20Zelle%20para%20el%20paquete:%20${packageType}%20Metodo%20VIP%20Presencial`}
+                      href={waLink(`Hola, adjunto mi comprobante de Zelle para ${finalCart.map(item => item.title).join(", ")}. Mi pago fue de ${totalPrice.toFixed(2)} USD.`)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#25D366] px-6 py-4 text-base font-black text-white shadow-lg hover:bg-[#20bd5a] hover:shadow-xl transition-all duration-300 active:scale-95"
@@ -1760,9 +1673,11 @@ export default function AcademiaPage() {
 
       {/* === Floating Cart Widget === */}
       {
-        finalCart.length > 0 && (
+        finalCart.length > 0 && !showBookingModal && !showModal && !showTemarioModal && (
           <>
             <button
+              aria-label="Carrito"
+              aria-expanded={showCart}
               onClick={() => setShowCart(!showCart)}
               className="fixed bottom-20 right-6 md:bottom-8 md:right-8 z-[9999] flex h-16 w-16 md:h-20 md:w-20 items-center justify-center rounded-full bg-blue-600 text-white shadow-2xl shadow-blue-600/50 ring-4 ring-white transition-all duration-300 hover:scale-110 hover:bg-blue-700 hover:shadow-blue-600/70 active:scale-95"
             >
@@ -1774,7 +1689,7 @@ export default function AcademiaPage() {
 
             {/* Cart Dropdown */}
             {showCart && (
-              <div className="fixed bottom-40 right-6 md:bottom-32 md:right-8 z-[9998] w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border-2 border-brand-gray-light/20 overflow-hidden animate-fadeInUp">
+              <div className="fixed bottom-40 right-6 md:bottom-32 md:right-8 z-[9998] w-80 sm:w-96 max-w-[calc(100vw-3rem)] max-h-[calc(100dvh-11rem)] overflow-y-auto bg-white rounded-2xl shadow-2xl border-2 border-brand-gray-light/20 animate-fadeInUp">
                 <div className="bg-gradient-to-r from-brand-pink to-pink-400 px-6 py-4 flex items-center justify-between">
                   <h3 className="text-lg font-black text-white">Tu Carrito</h3>
                   <button
@@ -1803,8 +1718,8 @@ export default function AcademiaPage() {
                         <p className="text-xs text-brand-text-light font-medium mt-0.5">
                           {item.format}
                         </p>
-                        <p className={`text-base font-black mt-1 ${item.price === 0 ? 'text-emerald-600' : 'text-brand-pink'}`}>
-                          {item.price === 0 ? 'GRATIS' : `$${item.price}`}
+                        <p className="text-base font-black mt-1 text-brand-pink">
+                            ${item.price.toFixed(2)} USD
                         </p>
                       </div>
                       <button
@@ -1916,7 +1831,7 @@ export default function AcademiaPage() {
             >
               <XMarkIcon className="h-6 w-6 text-brand-text" />
             </button>
-            <img
+            <Image width={400} height={400} unoptimized
               src="/qrZelle/image.png"
               alt="QR Zelle Ampliado"
               className="w-full h-auto max-h-[70vh] object-contain rounded-xl"
