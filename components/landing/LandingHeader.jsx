@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import { UserCircleIcon } from "@heroicons/react/24/outline";
 
-// Header minimal de la landing: solo wordmark. Sin enlaces al lado de ventas.
+// El acceso de alumnas es independiente de la aplicación a mentorías.
 // La captación se cubre con los CTAs de cada sección + el botón flotante.
 export default function LandingHeader() {
   const [scrolled, setScrolled] = useState(false);
@@ -22,7 +24,7 @@ export default function LandingHeader() {
           : "bg-transparent border-b border-transparent py-5"
       }`}
     >
-      <div className="max-w-[1280px] mx-auto px-5 sm:px-8 flex items-center justify-center">
+      <div className="relative max-w-[1280px] mx-auto px-5 sm:px-8 flex items-center sm:justify-center">
         {/* Wordmark — color adaptativo: claro sobre el hero oscuro, espresso al hacer scroll */}
         <a href="#top" className="flex items-baseline gap-2 select-none" aria-label="Maje Nails Academy">
           <span
@@ -40,6 +42,10 @@ export default function LandingHeader() {
             Nails Academy
           </span>
         </a>
+        <Link href="/alumnas" prefetch={false}
+          className={`absolute right-5 sm:right-8 flex items-center gap-1.5 text-sm font-medium rounded-full px-3 py-2 transition-colors ${scrolled ? 'text-spa-espresso hover:bg-spa-sand' : 'text-white bg-spa-espresso/45 hover:bg-spa-espresso/70'}`}>
+          <UserCircleIcon aria-hidden="true" className="h-5 w-5" /> Alumnas
+        </Link>
       </div>
     </header>
   );
