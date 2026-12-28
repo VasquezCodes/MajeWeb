@@ -1,259 +1,176 @@
-
 import { NextResponse } from 'next/server';
-import { adminDb } from '@/lib/firebaseAdmin';
-import { requireAdmin } from '@/lib/requireAdmin';
 import { FieldValue } from 'firebase-admin/firestore';
 import { Resend } from 'resend';
+import { adminDb } from '@/lib/firebaseAdmin';
+import { requireAdmin } from '@/lib/requireAdmin';
+import { concederAcceso } from '@/lib/alumnas/alta';
+import { PROGRAMAS } from '@/lib/alumnas/programas';
+import { claseProxima, esFechaValida } from '@/lib/presencial';
 
-// ===== Configuración Resend =====
 const EMAIL_FROM = process.env.EMAIL_FROM || 'Maje Nail Spa <onboarding@resend.dev>';
-const OWNER_EMAIL = process.env.OWNER_EMAIL || '';
-const OWNER_PHONE = '+1 (321) 314-5268'; // Teléfono de contacto de la dueña
+const OWNER_EMAIL = process.env.OWNER_EMAIL;
+const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
+const texto = value => typeof value === 'string' ? value.trim() : '';
+const escapar = value => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+const error = (message, status = 400) => NextResponse.json({ error: message }, { status });
 
-let resend = null;
-if (process.env.RESEND_API_KEY) {
-    resend = new Resend(process.env.RESEND_API_KEY);
-}
-
-// ========== Helpers Email (Duplicados de Webhook para aislamiento) ==========
-function money(cents, currency) {
-    const value = (Number(cents || 0) / 100).toFixed(2);
-    return `${value} ${String(currency || 'usd').toUpperCase()}`;
-}
-
-function formatearFecha(dateStr) {
-    if (!dateStr) return '';
+async function enviarCorreo(to, subject, html, clave) {
+    if (!resend) return 'unavailable';
     try {
-        const [y, m, d] = dateStr.split('-');
-        const f = new Date(y, m - 1, d);
-        return f.toLocaleDateString('es-ES', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-    } catch { return dateStr; }
+        const respuesta = await resend.emails.send({ from: EMAIL_FROM, to, subject, html }, { idempotencyKey: clave });
+        if (respuesta.data?.id && !respuesta.error) return 'sent';
+    } catch {
+        // Puede fallar la conexión o Resend puede devolver un error sin lanzar una excepción.
+    }
+    console.error('No se pudo confirmar el envío del correo', clave);
+    return 'review';
 }
 
-function htmlComprador({ comprador, items, totalCents, currency, cartSummary = [], bookingDates = {}, packageInfo = null, paymentType = 'full', isPresencial = false, whatsappGroupUrl = null }) {
-    return `
-    <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto">
-      <h2 style="color:#E91E63">¡Gracias por tu compra${comprador?.name ? ', ' + comprador.name : ''}!</h2>
-      <p>Tu inscripción manual fue confirmada tras verificar tu transferencia.</p>
-      <p style="margin:8px 0"><strong>Teléfono de contacto:</strong> ${OWNER_PHONE}</p>
-  
-      ${packageInfo ? `
-      <div style="background:linear-gradient(135deg, #FFC107 0%, #FF9800 100%);padding:12px;border-radius:10px;margin:12px 0">
-        <p style="margin:0;color:#fff;font-weight:bold;text-align:center">
-          ✨ Paquete ${packageInfo.type}
-        </p>
-      </div>
-      ` : ''}
-  
-      <div style="background:#f8f9fa;padding:16px;border-radius:10px;margin:12px 0">
-        <h3 style="margin:0 0 8px;color:#E91E63">📅 Tus Fechas</h3>
-        ${cartSummary.map(item => {
-        const fecha = bookingDates?.[item.id] ? formatearFecha(bookingDates[item.id]) : 'Fecha pendiente';
-        return `<p style="margin:4px 0"><strong>${item.title}:</strong> ${fecha}</p>`;
-    }).join('')}
-        <p style="margin:12px 0 4px; font-size:12px; color:#555">Horario a confirmar. (Todas las clases inician aprox. 9:00 AM EST)</p>
-      </div>
-  
-      <h3>Resumen</h3>
-      <ul style="list-style:none;padding:0;margin:0">
-        ${items.map(i => `<li style="padding:8px 0;border-bottom:1px solid #eee"><strong>${i.name}</strong> × ${i.quantity} — ${money(i.amount_total, currency)}</li>`).join('')}
-      </ul>
-      <p style="font-size:18px;margin-top:12px"><strong>${paymentType === 'reservation' ? 'Reserva Pagada (Manual):' : 'Total Pagado (Manual):'}</strong> ${money(totalCents, currency)}</p>
-      ${paymentType === 'reservation' && cartSummary.length > 0 ? `<p style="font-size:14px;color:#666;margin:8px 0">El saldo restante se debe abonar 3 días antes de la clase.</p>` : ''}
-      
-      ${isPresencial && whatsappGroupUrl ? `
-      <div style="background:#25D366;padding:16px;border-radius:10px;margin:16px 0;text-align:center">
-        <p style="margin:0 0 12px;color:#fff;font-weight:bold;font-size:16px">📱 ¡Únete al grupo de la clase!</p>
-        <a href="${whatsappGroupUrl}" target="_blank" style="display:inline-block;background:#fff;color:#25D366;padding:12px 24px;border-radius:25px;text-decoration:none;font-weight:bold;font-size:14px">Unirme al Grupo de WhatsApp</a>
-      </div>
-      ` : ''}
-      
-      <p style="margin-top:18px">En breve te contactaremos para coordinar detalles. 💅</p>
-    </div>`;
+async function matricular({ programId, clientEmail, clientName }, orderId) {
+    if (!programId) return 'not_applicable';
+    try {
+        const alta = await concederAcceso({ email: clientEmail, nombre: clientName, programId, orderId });
+        if (alta) return alta.correoEnviado ? 'complete' : 'email_pending';
+    } catch {
+        // El alta puede haber alcanzado a crear la matrícula antes de fallar el correo.
+    }
+    console.error('Revisar matrícula', orderId, programId);
+    return 'review';
 }
 
 export async function POST(req) {
     const denied = await requireAdmin(req);
     if (denied) return denied;
+    if (!adminDb) return error('No se pudo conectar con la base de datos.', 500);
 
-    try {
-        const body = await req.json();
-        const {
-            clientName,
-            clientEmail,
-            clientPhone,
-            serviceId,
-            serviceName,
-            amountPaid, // In cents
-            totalPrice, // In cents
-            paymentType, // 'full' | 'reservation'
-            currency = 'usd',
-            bookingDate, // 'YYYY-MM-DD'
-            notes,
-            isPresencial, // boolean
-            source = 'manual-admin'
-        } = body;
-
-        if (!adminDb) {
-            return NextResponse.json({ error: 'Firebase Admin not configured' }, { status: 500 });
-        }
-
-        // Basic Validation
-        if (!clientName || !clientEmail || !serviceId || !amountPaid) {
-            return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
-        }
-
-        const orderId = `manual_${Date.now()}`;
-        const comprador = { name: clientName, email: clientEmail, phone: clientPhone };
-
-        const items = [{
-            name: serviceName,
-            quantity: 1,
-            amount_total: amountPaid,
-            currency
-        }];
-
-        // Construct cartSummary for email and references
-        const cartSummary = [{
-            id: serviceId,
-            title: serviceName,
-            price: totalPrice / 100,
-            bookingDate: bookingDate,
-            dateText: bookingDate
-        }];
-
-        const bookingDates = bookingDate ? { [serviceId]: bookingDate } : {};
-
-        // 1. Create Order
-        await adminDb.collection('orders').doc(orderId).set({
-            stripe_id: 'manual', // Placeholder or custom ID
-            type: 'manual_entry',
-            amount_total: amountPaid,
-            currency,
-            buyer: comprador,
-            items,
-            cart_summary: cartSummary,
-            booking_dates: bookingDates,
-            payment_type: paymentType,
-            status: 'paid', // Or 'verified'
-            notes: notes || '',
-            createdAt: new Date(),
-            source
-        });
-
-        // 2. Create Booking
-        const bookingData = {
-            orderId,
-            userId: clientEmail,
-            clientName,
-            clientEmail,
-            clientPhone,
-            serviceId,
-            serviceName,
-            bookingDate: bookingDate || null, // Might be null for some services?
-            status: paymentType === 'reservation' ? 'reserved' : 'paid',
-            paymentType,
-            amount: totalPrice, // Full price
-            price: totalPrice,
-            pricePaid: amountPaid,
-            currency,
-            source,
-            createdAt: FieldValue.serverTimestamp(),
-            notes: notes || ''
-        };
-
-        // Variable para guardar la URL del grupo de WhatsApp
-        let whatsappGroupUrl = null;
-
-        if (isPresencial) {
-            // Logic for Presencial Courses: Increment Enrolled
-            if (serviceId && serviceId !== 'manual_id') {
-                try {
-                    const courseRef = adminDb.collection('presencial_courses').doc(serviceId);
-                    const courseDoc = await courseRef.get();
-                    if (courseDoc.exists) {
-                        const courseData = courseDoc.data();
-                        // Guardar la URL del grupo de WhatsApp si existe
-                        if (courseData.whatsappGroupUrl) {
-                            whatsappGroupUrl = courseData.whatsappGroupUrl;
-                        }
-                    }
-                    await courseRef.update({
-                        enrolled: FieldValue.increment(1)
-                    });
-                } catch (err) {
-                    console.error("Error updating enrollment count:", err);
-                    // Continue even if update fails, to at least record the booking
-                }
-            }
-            // Add booking
-            await adminDb.collection('bookings').add(bookingData);
-
-        } else {
-            // Logic for Mentorias / Custom: Block Date if provided
-            if (bookingDate) {
-                await adminDb.runTransaction(async (t) => {
-                    const publicDayRef = adminDb.collection('publicBookedDays').doc(bookingDate);
-                    // We don't necessarily need to read it if we are just overwriting/merging
-                    // But if we want to check conflicts, we could. 
-                    // For Admin Manual Override, we assume we want to proceed.
-
-                    t.set(publicDayRef, {
-                        orderId,
-                        bookedAt: new Date(),
-                        manuallyBlocked: true
-                    }, { merge: true });
-
-                    const newBookingRef = adminDb.collection('bookings').doc();
-                    t.set(newBookingRef, bookingData);
-                });
-            } else {
-                // No date attached (just paying?)
-                await adminDb.collection('bookings').add(bookingData);
-            }
-        }
-
-        // 3. Send Email
-        if (resend) {
-            try {
-                await resend.emails.send({
-                    from: EMAIL_FROM,
-                    to: clientEmail,
-                    subject: 'Confirmación de Reserva Manual - Maje Nail Spa',
-                    html: htmlComprador({
-                        comprador,
-                        items,
-                        totalCents: amountPaid,
-                        currency,
-                        cartSummary,
-                        bookingDates,
-                        paymentType,
-                        isPresencial,
-                        whatsappGroupUrl
-                    }),
-                });
-                // Notify Owner
-                if (OWNER_EMAIL) {
-                    await resend.emails.send({
-                        from: EMAIL_FROM,
-                        to: OWNER_EMAIL,
-                        subject: '📝 Nueva Reserva MANUAL Registrada',
-                        html: `<p>Se ha registrado manualmente una reserva para <strong>${clientName}</strong>.</p>
-                           <p>Servicio: ${serviceName}</p>
-                           <p>Monto: ${money(amountPaid, currency)}</p>
-                           <p>Notas: ${notes}</p>`
-                    });
-                }
-            } catch (e) {
-                console.error('Email error:', e);
-                // Don't fail the request, just log
-            }
-        }
-
-        return NextResponse.json({ success: true, orderId });
-
-    } catch (error) {
-        console.error('Manual booking error:', error);
-        return NextResponse.json({ error: error.message }, { status: 500 });
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body.requestId !== 'string' || !/^[a-zA-Z0-9_-]{8,100}$/.test(body.requestId)) {
+        return error('Falta el identificador de la operación. Actualiza el panel.');
     }
+    const { amountPaid, totalPrice, paymentType, paymentMethod, paymentVerified, programId = null, courseId = null } = body;
+    const clientName = texto(body.clientName);
+    const clientEmail = texto(body.clientEmail).toLowerCase();
+    const clientPhone = texto(body.clientPhone);
+    const notes = texto(body.notes);
+    const bookingDate = body.bookingDate || null;
+    if (!clientName || !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(clientEmail)) {
+        return error('Ingresa el nombre y un correo válido.');
+    }
+    if (bookingDate && !esFechaValida(bookingDate)) return error('La fecha no es válida.');
+    if (paymentType !== 'full' || !Number.isSafeInteger(amountPaid) || amountPaid <= 0 ||
+        amountPaid !== totalPrice || (body.currency ?? 'usd') !== 'usd') {
+        return error('Solo se admiten pagos completos en USD.');
+    }
+    if (paymentVerified !== true || !['zelle', 'cash'].includes(paymentMethod)) {
+        return error('Confirma que verificaste la recepción del pago total.');
+    }
+    if (programId !== null && (typeof programId !== 'string' || !Object.hasOwn(PROGRAMAS, programId))) {
+        return error('Selecciona un programa válido.');
+    }
+    if (programId && paymentMethod !== 'zelle') return error('Para matricular, verifica el pago total por Zelle.');
+    if (courseId !== null && (programId || typeof courseId !== 'string' || !courseId.trim() || courseId.includes('/'))) {
+        return error('Selecciona una clase presencial válida.');
+    }
+
+    const serviceId = programId || courseId || 'manual_service';
+    const serviceName = programId ? PROGRAMAS[programId].title : texto(body.serviceName);
+    if (!serviceName) return error('Ingresa el nombre del servicio.');
+
+    const orderId = `manual_${body.requestId}`;
+    const orderRef = adminDb.collection('orders').doc(orderId);
+    const bookingRef = adminDb.collection('bookings').doc(orderId);
+    const estadoInicial = programId ? 'pending' : 'not_applicable';
+    const pago = {
+        clientName, clientEmail, clientPhone, programId, serviceId, serviceName, bookingDate,
+        paymentMethod, paymentType, pricePaid: amountPaid, notes,
+    };
+
+    let resultado;
+    try {
+        // Solo quien crea la orden ejecuta los efectos externos. Firestore puede repetir la transacción.
+        resultado = await adminDb.runTransaction(async tx => {
+            const anterior = await tx.get(orderRef);
+            if (anterior.exists) {
+                const reserva = (await tx.get(bookingRef)).data();
+                if (!reserva || Object.keys(pago).some(key => reserva[key] !== pago[key])) {
+                    return { error: 'La operación ya se registró con otros datos. Revisa la agenda antes de continuar.' };
+                }
+                return { repetida: true, estado: reserva.processing };
+            }
+
+            let grupo = '';
+            if (courseId) {
+                const courseRef = adminDb.collection('presencial_courses').doc(courseId);
+                const curso = claseProxima((await tx.get(courseRef)).data());
+                if (!curso || curso.isFull || curso.startDate !== bookingDate ||
+                    curso.price !== amountPaid || curso.title !== serviceName) {
+                    return { error: 'La clase no está disponible o sus datos cambiaron. Revisa la fecha, el precio y el cupo.' };
+                }
+                grupo = texto(curso.whatsappGroupUrl);
+                tx.update(courseRef, { enrolled: FieldValue.increment(1) });
+            } else if (bookingDate) {
+                const dia = adminDb.collection('publicBookedDays').doc(bookingDate);
+                if ((await tx.get(dia)).exists) return { error: 'La fecha ya está ocupada o bloqueada.' };
+                tx.set(dia, { bookedAt: FieldValue.serverTimestamp(), manuallyBlocked: true });
+            }
+
+            const comunes = {
+                programId, currency: 'usd', status: 'paid', notes, source: 'manual-admin',
+                paymentMethod, paymentVerified, createdAt: FieldValue.serverTimestamp(),
+            };
+            tx.set(orderRef, {
+                ...comunes, stripe_id: 'manual', type: 'manual_entry', amount_total: amountPaid,
+                buyer: { name: clientName, email: clientEmail, phone: clientPhone },
+                items: [{ name: serviceName, quantity: 1, amount_total: amountPaid, currency: 'usd' }],
+                cart_summary: [{ id: serviceId, title: serviceName, price: totalPrice / 100, bookingDate, dateText: bookingDate }],
+                booking_dates: bookingDate ? { [serviceId]: bookingDate } : {},
+                payment_type: paymentType,
+                program_ids: programId ? [programId] : [],
+                enrollment_status: estadoInicial,
+            });
+            tx.set(bookingRef, {
+                ...comunes, ...pago, orderId, userId: clientEmail, amount: totalPrice, price: totalPrice,
+                processing: { access: estadoInicial, email: 'pending' },
+            });
+            return { grupo };
+        });
+    } catch {
+        console.error('No se pudo confirmar la operación manual', orderId);
+        return error('No se pudo confirmar la reserva. Vuelve a intentarlo desde este mismo formulario.', 500);
+    }
+
+    if (resultado.error) return error(resultado.error, 409);
+    if (resultado.repetida) {
+        return NextResponse.json({ success: true, orderId, repeated: true, processing: resultado.estado });
+    }
+
+    // El pago ya está registrado. Un fallo de alta o envío nunca debe provocar un segundo cobro o alta.
+    const importe = `$${(amountPaid / 100).toFixed(2)} USD`;
+    const servicio = escapar(serviceName);
+    const fecha = bookingDate ? new Date(bookingDate).toLocaleDateString('es-US', { dateStyle: 'long', timeZone: 'UTC' }) : '';
+    const grupo = /^https:\/\/(chat\.)?whatsapp\.com\//i.test(resultado.grupo)
+        ? `<p><a href="${escapar(resultado.grupo)}">Únete al grupo de WhatsApp de tu clase</a></p>` : '';
+    const [access, email, ownerEmail] = await Promise.all([
+        matricular(pago, orderId),
+        enviarCorreo(clientEmail, 'Confirmación de pago · Maje Nail Spa',
+            `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto">
+              <h2>¡Gracias, ${escapar(clientName)}!</h2>
+              <p>Verificamos tu pago completo de <strong>${importe}</strong> por ${servicio}.</p>
+              ${fecha ? `<p>Tu reserva es para el ${fecha}.</p>` : ''}${grupo}
+              <p>Si tienes alguna pregunta, escríbenos al +1 (321) 314-5268.</p>
+            </div>`, `${orderId}-confirmacion`),
+        OWNER_EMAIL ? enviarCorreo(OWNER_EMAIL, 'Pago manual registrado · Maje Nail Spa',
+            `<p>${escapar(clientName)} · ${servicio} · ${importe}</p><p>${escapar(notes)}</p>`, `${orderId}-admin`) : 'not_applicable',
+    ]);
+    const processing = { access, email, ownerEmail };
+    try {
+        const batch = adminDb.batch();
+        batch.update(bookingRef, { processing });
+        batch.update(orderRef, { enrollment_status: access });
+        await batch.commit();
+    } catch {
+        console.error('No se pudo guardar el resultado de matrícula y correos', orderId);
+        processing.saveFailed = true;
+    }
+    return NextResponse.json({ success: true, orderId, processing });
 }

@@ -7,9 +7,11 @@ import { getStorage } from 'firebase-admin/storage';
 import { adminDb } from '../lib/firebaseAdmin.js';
 import { concederAcceso, concederAccesosDeCompra } from '../lib/alumnas/alta.js';
 
-if (!process.env.FIRESTORE_EMULATOR_HOST) throw new Error('Solo contra el emulador: falta FIRESTORE_EMULATOR_HOST');
+if (!process.env.FIREBASE_PROJECT_ID?.startsWith('demo-') || process.env.RESEND_API_KEY ||
+    !['FIREBASE_AUTH_EMULATOR_HOST', 'FIRESTORE_EMULATOR_HOST', 'FIREBASE_STORAGE_EMULATOR_HOST']
+      .every(key => /^127\.0\.0\.1:\d+$/.test(process.env[key]))) throw new Error('Usa solo emuladores locales y desactiva Resend.');
 
-const WEB = 'http://localhost:3000';
+const WEB = 'http://127.0.0.1:3000';
 const DIA = 24 * 60 * 60 * 1000;
 const bucket = getStorage().bucket(process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET);
 
@@ -33,12 +35,16 @@ await concederAcceso({ email: emailA, nombre: 'Ana', programId: 'prog-vieja', or
 await concederAcceso({ email: emailB, nombre: 'Bea', programId: 'prog-b', orderId: 'cs_3' });
 assert.equal(await concederAcceso({ email: emailB, programId: 'no-es-programa', orderId: 'cs_4' }), null);
 
-// Lo que hace el webhook: carrito con un programa y un producto que no lo es
+// Acceso VIP confirmado. Un anticipo previo no habilita el aula.
 const emailC = `cata${sufijo}@prueba.test`;
-await concederAccesosDeCompra({ metadata: { course_ids: 'prog-b,no-es-programa' }, email: emailC, nombre: 'Cata', orderId: 'cs_5' });
+await adminDb.doc('programs/vip-online').set({ title: 'Ruta VIP Online', accessDays: 60 }, { merge: true });
+const session = { id: 'cs_5', mode: 'payment', payment_status: 'paid', currency: 'usd',
+  amount_total: 69700, customer_details: { email: emailC, name: 'Cata' },
+  metadata: { type: 'vip', plan: 'online', program_id: 'vip-online', payment_type: 'full' } };
+assert.equal(await concederAccesosDeCompra({ session: { ...session, amount_total: 13940 } }), null);
+await concederAccesosDeCompra({ session });
 const uidC = (await getAuth().getUserByEmail(emailC)).uid;
-assert.ok((await adminDb.doc(`enrollments/${uidC}_prog-b`).get()).exists, 'la compra del webhook da acceso a prog-b');
-assert.ok(!(await adminDb.doc(`enrollments/${uidC}_no-es-programa`).get()).exists, 'un producto que no es programa no crea matrícula');
+assert.ok((await adminDb.doc(`enrollments/${uidC}_vip-online`).get()).exists, 'acceso por pago VIP completo');
 
 const uidA = (await getAuth().getUserByEmail(emailA)).uid;
 const uidB = (await getAuth().getUserByEmail(emailB)).uid;
@@ -77,7 +83,7 @@ assert.equal((await pedir('/alumnas', 'sesion_alumna=falsa')).status, 307, 'cook
 const htmlA = await (await pedir('/alumnas', cookieA)).text();
 assert.ok(htmlA.includes('Mentoría A') && htmlA.includes('Mentoría Vieja'), 'Ana ve sus dos programas');
 assert.ok(!htmlA.includes('Mentoría B'), 'Ana no ve el programa de Bea');
-assert.match(htmlA, />60<\/p>/, 'Ana ve 60 días en Mentoría A');
+assert.match(htmlA, /60 días restantes/, 'Ana ve 60 días en Mentoría A');
 assert.ok(htmlA.includes('Acceso vencido') && !htmlA.includes('Guía vieja'), 'el programa vencido no muestra material');
 
 const propio = await pedir(material('prog-a', 'programas/prog-a/guia.pdf'), cookieA);
@@ -90,7 +96,7 @@ assert.equal((await pedir(material('prog-vieja', 'programas/prog-vieja/guia.pdf'
 // --- Bea
 const htmlB = await (await pedir('/alumnas', cookieB)).text();
 assert.ok(htmlB.includes('Mentoría B') && !htmlB.includes('Mentoría A'), 'Bea solo ve lo suyo');
-assert.match(htmlB, />30<\/p>/, 'Bea ve 30 días');
+assert.match(htmlB, /30 días restantes/, 'Bea ve 30 días');
 assert.equal((await pedir(material('prog-a', 'programas/prog-a/guia.pdf'), cookieB)).status, 403, 'Bea no descarga el material de Ana');
 
 // --- Sesión revocada (lo que hace «Cerrar sesión»)

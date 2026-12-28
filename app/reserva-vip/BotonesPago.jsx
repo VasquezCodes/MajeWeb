@@ -3,10 +3,10 @@
 import { useState } from "react";
 
 const BOTON =
-  "w-full flex items-center justify-between gap-4 rounded-2xl px-6 py-4 text-left transition-colors disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-spa-clay";
+  "w-full flex items-center justify-between gap-3 rounded-2xl px-4 sm:px-6 py-4 text-left transition-colors disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-spa-clay";
 
 // Los montos llegan ya calculados por el servidor; aquí solo se muestran.
-export default function BotonesPago({ enlace, contado, cuotas, comision }) {
+export default function BotonesPago({ enlace, total }) {
   const [enviando, setEnviando] = useState(null);
   const [error, setError] = useState("");
 
@@ -29,18 +29,18 @@ export default function BotonesPago({ enlace, contado, cuotas, comision }) {
   }
 
   return (
-    <div className="mt-10 space-y-3">
+    <div className="mt-7 space-y-3">
       <button type="button" onClick={() => pagar(false)} disabled={!!enviando} className={`${BOTON} bg-spa-cream text-spa-espresso hover:bg-spa-sand`}>
         <span className="font-medium">{enviando === "contado" ? "Abriendo pago…" : "Pagar con tarjeta"}</span>
-        <span className="font-serif text-xl">{contado}</span>
+        <span className="shrink-0 font-serif text-xl">{total}</span>
       </button>
 
       <button type="button" onClick={() => pagar(true)} disabled={!!enviando} className={`${BOTON} border border-spa-clay/60 hover:bg-spa-taupe`}>
         <span>
           <span className="block font-medium">{enviando === "cuotas" ? "Abriendo pago…" : "Pagar en cuotas con Klarna o Afterpay"}</span>
-          <span className="block text-sm text-spa-sand/70">Incluye {comision} % de comisión por pagar en cuotas</span>
+          <span className="block text-sm text-spa-sand/80">Sin recargo de la academia. Sujeto a aprobación.</span>
         </span>
-        <span className="font-serif text-xl">{cuotas}</span>
+        <span className="shrink-0 font-serif text-xl">{total}</span>
       </button>
 
       {error && <p role="alert" className="text-spa-blush">{error}</p>}

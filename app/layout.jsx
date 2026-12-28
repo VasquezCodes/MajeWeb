@@ -154,7 +154,7 @@ export default function RootLayout({ children }) {
         />
       </head>
       <body
-        className={`${inter.variable} ${playfairDisplay.variable} ${crimsonText.variable} ${lato.variable} ${anton.variable} antialiased bg-brand-white text-brand-text`}
+        className={`${inter.variable} ${playfairDisplay.variable} ${crimsonText.variable} ${lato.variable} ${anton.variable} font-sans antialiased bg-brand-white text-brand-text`}
       >
         <MainLayout>{children}</MainLayout>
       </body>

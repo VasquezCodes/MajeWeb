@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test lib/"
+    "test": "node --test lib/alumnas/acceso.test.js tests/aula.test.mjs tests/conversaciones.test.mjs tests/pagos.test.mjs tests/pagos-webhook.test.mjs tests/presencial.test.mjs"
   },
   "dependencies": {
     "@heroicons/react": "^2.2.0",
@@ -33,6 +33,7 @@
     "react-dom": "^19.2.2",
     "resend": "^6.3.0",
     "sanity": "^4.21.1",
+    "sharp": "^0.34.4",
     "stripe": "^19.1.0",
     "styled-components": "^6.1.19",
     "tailwind-merge": "^3.4.0",

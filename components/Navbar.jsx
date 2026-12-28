@@ -1,14 +1,13 @@
 // Usamos "use client" para poder usar hooks de React como useState (para el menú móvil)
 "use client";
 
-import React, { useState, useEffect, Suspense } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 
 import { Bars3Icon, XMarkIcon } from "@heroicons/react/24/outline"; // Iconos para el menú móvil
 
-// Componente interno que usa useSearchParams
-function NavbarContent() {
+export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const pathname = usePathname();
 
@@ -20,6 +19,7 @@ function NavbarContent() {
     { name: "Clases Grupales", href: "/presencial" },
     { name: "Productos Digitales", href: "/productos" },
     { name: "Contacto", href: "/contacto" },
+    { name: "Alumnas", href: "/alumnas" },
   ];
 
   const isLinkActive = (href) => {
@@ -30,7 +30,7 @@ function NavbarContent() {
   };
 
   const desktopLinkClasses = (href) =>
-    `group relative text-lg font-crimson font-medium transition-all duration-300 transform hover:scale-105 after:absolute after:left-0 after:-bottom-1 after:h-0.5 after:rounded-full after:bg-brand-pink after:transition-all after:duration-300 ${isLinkActive(href)
+    `group relative text-base 2xl:text-lg font-crimson font-medium transition-all duration-300 transform hover:scale-105 after:absolute after:left-0 after:-bottom-1 after:h-0.5 after:rounded-full after:bg-brand-pink after:transition-all after:duration-300 ${isLinkActive(href)
       ? "text-brand-black after:w-full"
       : "text-brand-text-light hover:text-brand-black after:w-0 group-hover:after:w-full"
     }`;
@@ -49,17 +49,18 @@ function NavbarContent() {
 
           {/* Logo */}
           <div className="flex-shrink-0 relative">
-            <Link href="/" className="text-3xl font-crimson font-semibold text-brand-black hover:text-brand-gray-dark transition-colors duration-300">
+            <Link href="/" className="text-2xl sm:text-3xl font-crimson font-semibold text-brand-black hover:text-brand-gray-dark transition-colors duration-300">
               {(pathname?.startsWith('/academia') || pathname?.startsWith('/presencial')) ? 'Maje Nails Academy' : 'Maje Nails'}
             </Link>
           </div>
 
-          {/* Links del Menú (Escritorio) - Changed md to lg to prevent overcrowding on tablets */}
-          <div className="hidden lg:flex lg:items-center lg:space-x-6 xl:space-x-8">
+          {/* Menú de escritorio */}
+          <div className="hidden xl:flex xl:items-center xl:space-x-4 2xl:space-x-8">
             {links.map((link) => (
               <Link
                 key={link.name}
                 href={link.href}
+                prefetch={link.href === "/alumnas" ? false : null}
                 className={desktopLinkClasses(link.href)}
               >
                 {link.name}
@@ -74,8 +75,11 @@ function NavbarContent() {
           </div>
 
           {/* Botón de Menú Móvil */}
-          <div className="lg:hidden flex items-center">
+          <div className="xl:hidden flex items-center">
             <button
+              aria-label={isOpen ? 'Cerrar menú' : 'Abrir menú'}
+              aria-controls="menu-movil"
+              aria-expanded={isOpen}
               onClick={() => setIsOpen(!isOpen)}
               className="text-brand-text focus:outline-none p-2 rounded-lg hover:bg-brand-gray-light/50 transition-all duration-300 transform hover:scale-105"
             >
@@ -90,16 +94,17 @@ function NavbarContent() {
       </div>
 
       {/* Menú Desplegable (Móvil) - Siempre renderizado para animaciones */}
-      <div className={`lg:hidden overflow-hidden transition-all duration-500 ease-in-out ${isOpen ? 'max-h-[85vh] opacity-100' : 'max-h-0 opacity-0'
+      <div id="menu-movil" inert={!isOpen} className={`xl:hidden transition-[max-height,opacity] duration-300 motion-reduce:transition-none ${isOpen ? 'max-h-[calc(100dvh-6rem)] overflow-y-auto opacity-100' : 'max-h-0 overflow-hidden opacity-0'
         }`}>
         <div className="bg-brand-white pb-6 space-y-3 px-4 border-t border-brand-gray-light transform transition-transform duration-300 delay-100">
           {links.map((link, index) => (
             <Link
               key={link.name}
               href={link.href}
+              prefetch={link.href === "/alumnas" ? false : null}
               onClick={() => setIsOpen(false)} // Cierra el menú al hacer clic
               className={mobileLinkClasses(link.href)}
-              style={{ transitionDelay: isOpen ? `${(index + 1) * 80}ms` : '0ms' }}
+              style={{ transitionDelay: isOpen ? `${(index + 1) * 28}ms` : '0ms' }}
             >
               {link.name}
             </Link>
@@ -109,31 +114,12 @@ function NavbarContent() {
             onClick={() => setIsOpen(false)}
             className={`block w-full text-center px-6 py-4 bg-brand-black text-brand-white rounded-2xl shadow-lg hover:bg-brand-charcoal transition-all duration-300 font-crimson font-semibold text-lg transform ${isOpen ? 'translate-y-0 opacity-100' : '-translate-y-4 opacity-0'
               }`}
-            style={{ transitionDelay: isOpen ? `${(links.length + 1) * 80}ms` : '0ms' }}
+            style={{ transitionDelay: isOpen ? `${(links.length + 1) * 28}ms` : '0ms' }}
           >
             Reservar Turno
           </Link>
         </div>
       </div>
     </nav>
-  );
-}
-
-// Export con Suspense wrapper para useSearchParams
-export default function Navbar() {
-  return (
-    <Suspense fallback={
-      <nav className="bg-brand-white shadow-lg sticky top-0 z-50 border-b border-brand-gray-light">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-24">
-            <div className="flex-shrink-0">
-              <span className="text-3xl font-crimson font-semibold text-brand-black">Maje Nails</span>
-            </div>
-          </div>
-        </div>
-      </nav>
-    }>
-      <NavbarContent />
-    </Suspense>
   );
 }

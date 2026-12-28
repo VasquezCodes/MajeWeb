@@ -7,10 +7,10 @@ import { SparklesIcon, UserGroupIcon, CalendarDaysIcon, MapPinIcon } from '@hero
 
 // Items del carrusel
 const marqueeItems = [
-    { icon: SparklesIcon, text: 'Nuevas Inscripciones 2026' },
+    { icon: SparklesIcon, text: 'Maje Nails Academy' },
     { icon: UserGroupIcon, text: 'Clases Grupales Presenciales' },
     { icon: MapPinIcon, text: 'Orlando, FL' },
-    { icon: CalendarDaysIcon, text: '¡Cupos Limitados!' },
+    { icon: CalendarDaysIcon, text: 'Consulta las próximas fechas' },
     { icon: SparklesIcon, text: 'Formación Intensiva' },
     { icon: UserGroupIcon, text: 'Manicura Rusa • Sistema Dual • PolyGel' },
 ];

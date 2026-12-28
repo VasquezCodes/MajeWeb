@@ -2,7 +2,9 @@
 
 import { useState, useEffect } from 'react';
 import { db } from '@/lib/firebase';
-import { collection, onSnapshot, query } from 'firebase/firestore';
+import { collection, onSnapshot } from 'firebase/firestore';
+import { claseProxima, hoyEnOrlando } from '@/lib/presencial';
+import { waLink } from '@/lib/whatsapp';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -11,6 +13,7 @@ import { AnimatedText } from "@/components/ui/AnimatedText";
 import { MorphText } from '@/components/ui/MorphText';
 import {
     Dialog,
+    DialogClose,
     DialogContent,
     DialogDescription,
     DialogHeader,
@@ -18,16 +21,23 @@ import {
     DialogTrigger,
 } from "@/components/ui/dialog"
 import Image from 'next/image';
-import { CheckIcon, ArrowRightIcon, CreditCardIcon, BanknotesIcon } from '@heroicons/react/24/outline';
-import { MessageCircle, X, Copy, Check } from 'lucide-react';
-import { CheckCircleIcon, XMarkIcon } from '@heroicons/react/24/solid';
+import { CheckIcon, CreditCardIcon, BanknotesIcon } from '@heroicons/react/24/outline';
+import { MessageCircle, Copy, Check } from 'lucide-react';
+import { XMarkIcon } from '@heroicons/react/24/solid';
+
+// Estos afiches tienen fechas impresas y pueden seguir en documentos antiguos.
+function imagenCurso(image) {
+    const afiche = /^\/(carruselMaje\/(manicuraRusa|sistemaDual|polyGel|2312_1|2312_10)|nuevasImg\/(clasesGrupalesFechas|clasesGrupalesINFO|image|manicuraRusaFecha|nuevaImagenMaria))\./i;
+    return typeof image === 'string' && image && !afiche.test(image) ? image : '/hero.JPEG';
+}
 
 export default function PresencialPage() {
     const [courses, setCourses] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState(false);
     const [processing, setProcessing] = useState(null);
-    const [showPaymentModal, setShowPaymentModal] = useState(false);
-    const [selectedCourse, setSelectedCourse] = useState(null);
+    const [selectedId, setSelectedId] = useState(null);
+    const selectedCourse = courses.find(course => course.id === selectedId && !course.isFull);
     const [showQrZoom, setShowQrZoom] = useState(false);
     const [copiedText, setCopiedText] = useState(null);
 
@@ -38,45 +48,42 @@ export default function PresencialPage() {
     };
 
     useEffect(() => {
-        const q = query(collection(db, 'presencial_courses'));
-        const unsubscribe = onSnapshot(q, (snapshot) => {
-            const coursesData = snapshot.docs.map(doc => {
-                const data = doc.data();
-                const id = doc.id;
-
-                // Override for Manicura Rusa High Level
-                if (id.includes('manicura')) {
-                    return {
-                        id,
-                        ...data,
-                        dates: '14-15 Marzo',
-                        startDate: '2026-03-14' // Ensure correct sorting
-                    };
-                }
-
-                // Filtering out specific courses
-                if (id.includes('dual') || id.includes('poly')) {
-                    return null;
-                }
-
-                return {
-                    id,
-                    ...data
-                };
-            }).filter(Boolean);
-            // Sort by startDate
-            coursesData.sort((a, b) => (a.startDate || '').localeCompare(b.startDate || ''));
-            setCourses(coursesData);
+        let datos = [];
+        let hoy = hoyEnOrlando();
+        const publicar = () => {
+            hoy = hoyEnOrlando();
+            const proximas = datos.map(curso => claseProxima(curso, hoy))
+                .filter(Boolean).sort((a, b) => a.startDate.localeCompare(b.startDate));
+            setCourses(proximas);
+            setSelectedId(id => proximas.some(curso => curso.id === id && !curso.isFull) ? id : null);
             setLoading(false);
+        };
+        const unsubscribe = onSnapshot(collection(db, 'presencial_courses'), snapshot => {
+            setLoadError(false);
+            datos = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id }));
+            publicar();
+        }, () => {
+            setLoadError(true);
+            datos = [];
+            publicar();
         });
-
-        return () => unsubscribe();
+        // Una pestaña puede quedar abierta de un día para otro sin cambios en Firestore.
+        const actualizarDia = () => {
+            if (hoy !== hoyEnOrlando()) publicar();
+        };
+        const timer = setInterval(actualizarDia, 60_000);
+        document.addEventListener('visibilitychange', actualizarDia);
+        return () => {
+            unsubscribe();
+            clearInterval(timer);
+            document.removeEventListener('visibilitychange', actualizarDia);
+        };
     }, []);
 
-    // Open payment options modal
-    const openPaymentOptions = (course) => {
-        setSelectedCourse(course);
-        setShowPaymentModal(true);
+    const handleBooking = (course) => {
+        if (course.startDate <= hoyEnOrlando() || course.isFull) return;
+        setShowQrZoom(false);
+        setSelectedId(course.id);
     };
 
     // Handle full payment
@@ -92,6 +99,10 @@ export default function PresencialPage() {
             const data = await response.json();
 
             if (!response.ok) {
+                if (response.status === 404 || response.status === 409) {
+                    setSelectedId(null);
+                    setCourses(actuales => actuales.filter(curso => curso.id !== courseId));
+                }
                 throw new Error(data.error || 'Error al iniciar pago');
             }
 
@@ -103,11 +114,6 @@ export default function PresencialPage() {
         }
     };
 
-    // Legacy handler for backwards compatibility (now opens modal)
-    const handleBooking = (course) => {
-        openPaymentOptions(course);
-    };
-
     if (loading) {
         return (
             <div className="flex h-[100svh] items-center justify-center bg-zinc-50 dark:bg-zinc-950">
@@ -116,25 +122,18 @@ export default function PresencialPage() {
         );
     }
 
-    // fallback images mapping in case DB isn't updated instantly for the user's session
-    const getImage = (course) => {
-        // Enforce the new images based on ID if the DB one is old or missing
-        if (course.id.includes('manicura')) return '/nuevasImg/manicuraRusaFecha.jpeg';
-        if (course.id.includes('dual')) return '/carruselMaje/sistemaDual.jpg';
-        return course.image || '/placeholder.jpg';
-    };
+    const priceUSD = selectedCourse && (selectedCourse.price / 100).toFixed(selectedCourse.price % 100 ? 2 : 0);
 
     return (
         <div className="min-h-[100svh] bg-brand-white text-zinc-900 pb-20 font-sans">
             {/* Hero Section */}
             <section className="relative py-20 lg:py-32 overflow-hidden bg-zinc-900 text-white">
-                <div className="absolute inset-0 opacity-20 bg-[url('/pattern.png')] bg-repeat opacity-5"></div>
                 <div className="container mx-auto px-4 md:px-6 relative z-10 text-center space-y-6">
                     <Badge variant="outline" className="px-4 py-1 text-xs md:text-sm border-white/20 text-white/80 uppercase tracking-[0.2em] font-sans">
-                        Formación Experta
+                        Presenciales en Orlando, FL
                     </Badge>
                     <h1 className="text-4xl md:text-7xl font-serif font-bold tracking-tight mb-6">
-                        <AnimatedText text="Clases Grupales" className="inline-block" /> <span className="italic text-white/80">2026</span>
+                        <AnimatedText text="Clases grupales" className="inline-block" />
                     </h1>
                     <p className="max-w-2xl mx-auto text-lg md:text-xl text-zinc-300 font-light leading-relaxed">
                         Entrenamientos intensivos diseñados para perfeccionar tu técnica en un ambiente profesional y exclusivo.
@@ -142,22 +141,29 @@ export default function PresencialPage() {
                 </div>
             </section>
 
-            <div className="flex flex-col gap-16 md:gap-24 py-12 md:py-24">
+            {courses.length === 0 && (
+                <section className="mx-auto max-w-xl px-6 py-14 text-center sm:py-20" aria-live="polite">
+                    <h2 className="font-serif text-3xl font-bold tracking-tight sm:text-4xl">
+                        {loadError ? 'No pudimos cargar las fechas' : 'Aún no hay próximas fechas'}
+                    </h2>
+                    <p className="mx-auto mt-4 max-w-md leading-relaxed text-zinc-600">
+                        {loadError ? 'Escríbele a Maje para consultar la disponibilidad de las clases presenciales.'
+                            : '¿Te gustaría participar en la próxima clase? Escríbele a Maje para saber cuándo abre el siguiente grupo.'}
+                    </p>
+                    <a
+                        href={waLink('Hola, Maje. Me interesan las clases grupales en Orlando. ¿Cuándo será la próxima fecha?')}
+                        className="mt-7 inline-flex items-center justify-center gap-2 rounded-full bg-zinc-900 px-6 py-3 font-semibold text-white transition-colors hover:bg-zinc-700"
+                    >
+                        <MessageCircle className="h-5 w-5" aria-hidden="true" />
+                        Consultar por WhatsApp
+                    </a>
+                </section>
+            )}
+            {courses.length > 0 && <div className="flex flex-col gap-16 md:gap-24 py-12 md:py-24">
                 {courses.map((course, index) => {
-                    const isFull = course.enrolled >= course.capacity;
+                    const { isFull } = course;
                     const spotsLeft = course.capacity - course.enrolled;
                     const isImageRight = index % 2 === 0; // Alternate layout
-                    const courseImage = getImage(course);
-
-                    // Logic for Presale
-                    const now = new Date();
-                    const cutoffDate = new Date('2026-01-17T00:00:00-05:00');
-                    let displayPrice = course.price;
-                    let isPresale = false;
-                    if (course.price === 80000 && now < cutoffDate) {
-                        displayPrice = 75000;
-                        isPresale = true;
-                    }
 
                     return (
                         <section key={course.id} className="w-full px-4 md:px-6 lg:px-8">
@@ -167,7 +173,7 @@ export default function PresencialPage() {
                                     {/* --- IMAGEN --- */}
                                     <div className="w-full lg:w-1/2 relative h-[400px] md:h-[50vh] lg:h-auto order-1 lg:order-none">
                                         <Image
-                                            src={courseImage}
+                                            src={imagenCurso(course.image)}
                                             alt={course.title}
                                             fill
                                             className="object-cover object-center transition-transform duration-[1.5s] hover:scale-105"
@@ -177,8 +183,7 @@ export default function PresencialPage() {
                                             <Badge className="bg-white/90 text-zinc-900 backdrop-blur-sm shadow-sm border border-zinc-200/50 text-xs font-bold px-3 py-1">
                                                 {course.dates}
                                             </Badge>
-                                            {isFull && <Badge variant="destructive">SOLD OUT</Badge>}
-                                            {isPresale && !isFull && <Badge className="bg-indigo-600 text-white border-0">PREVENTA: USD $750</Badge>}
+                                            {isFull && <Badge variant="destructive">Cupos agotados</Badge>}
                                             {!isFull && spotsLeft <= 5 && <Badge className="bg-amber-500 hover:bg-amber-600 text-white border-0">¡Últimos cupos!</Badge>}
                                         </div>
                                     </div>
@@ -203,17 +208,7 @@ export default function PresencialPage() {
                                             <div className="grid grid-cols-2 gap-6 text-sm md:text-base font-light text-zinc-600">
                                                 <div className="flex flex-col gap-1">
                                                     <span className="font-bold text-zinc-900 uppercase tracking-wider text-xs">Inversión</span>
-                                                    <div className="flex flex-col">
-                                                        {isPresale ? (
-                                                            <>
-                                                                <span className="text-sm text-zinc-400 line-through">${course.price / 100} USD</span>
-                                                                <span className="text-2xl font-serif text-indigo-700 font-bold">${displayPrice / 100} USD</span>
-                                                                <span className="text-xs text-indigo-600 font-semibold">Disponible hasta el 17 de Enero</span>
-                                                            </>
-                                                        ) : (
-                                                            <span className="text-2xl font-serif text-zinc-900">${course.price / 100} USD</span>
-                                                        )}
-                                                    </div>
+                                                    <span className="text-2xl font-serif text-zinc-900">${course.price / 100} USD</span>
                                                 </div>
                                                 <div className="flex flex-col gap-1">
                                                     <span className="font-bold text-zinc-900 uppercase tracking-wider text-xs">Duración</span>
@@ -242,7 +237,7 @@ export default function PresencialPage() {
                                                     onClick={() => handleBooking(course)}
                                                     disabled={isFull || processing === course.id}
                                                 >
-                                                    {processing === course.id ? 'Procesando...' : isFull ? 'Lista de Espera' : 'Reservar Cupo'}
+                                                    {processing === course.id ? 'Procesando...' : isFull ? 'Cupos agotados' : 'Reservar cupo'}
                                                 </Button>
 
                                                 <Dialog>
@@ -309,13 +304,15 @@ export default function PresencialPage() {
                                                         </div>
 
                                                         <div className="sticky bottom-0 bg-white pt-4 pb-2 border-t mt-4 z-20">
-                                                            <Button
-                                                                className="w-full h-12 text-base font-bold uppercase"
-                                                                onClick={() => handleBooking(course)}
-                                                                disabled={isFull || processing === course.id}
-                                                            >
-                                                                {processing === course.id ? 'Procesando...' : isFull ? 'Sold Out' : `Reservar Cupo - $${displayPrice / 100} USD`}
-                                                            </Button>
+                                                            <DialogClose asChild>
+                                                                <Button
+                                                                    className="w-full h-12 text-base font-bold uppercase"
+                                                                    onClick={() => handleBooking(course)}
+                                                                    disabled={isFull || processing === course.id}
+                                                                >
+                                                                    {processing === course.id ? 'Procesando...' : isFull ? 'Cupos agotados' : `Reservar cupo - $${course.price / 100} USD`}
+                                                                </Button>
+                                                            </DialogClose>
                                                         </div>
                                                     </DialogContent>
                                                 </Dialog>
@@ -328,10 +325,10 @@ export default function PresencialPage() {
                         </section>
                     );
                 })}
-            </div>
+            </div>}
 
             {/* === Imagen Final === */}
-            <section className="w-full px-4 md:px-6 lg:px-8 py-12 md:py-16">
+            {courses.length > 0 && <section className="w-full px-4 md:px-6 lg:px-8 py-12 md:py-16">
                 <div className="max-w-4xl mx-auto">
                     <div className="relative w-full overflow-hidden rounded-3xl shadow-xl">
                         <Image
@@ -344,33 +341,12 @@ export default function PresencialPage() {
                         />
                     </div>
                 </div>
-            </section>
+            </section>}
 
             {/* === Modal de Opciones de Pago === */}
-            <Dialog open={showPaymentModal} onOpenChange={(open) => {
-                setShowPaymentModal(open);
-                if (!open) {
-                    setSelectedCourse(null);
-                    setProcessing(null);
-                }
-            }}>
+            <Dialog open={Boolean(selectedCourse)} onOpenChange={open => { if (!open) setSelectedId(null); }}>
                 <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto p-0 gap-0 border-0 rounded-3xl focus:outline-none [&>button]:hidden">
-                    {selectedCourse && (() => {
-                        // Presale Logic for Modal
-                        const now = new Date();
-                        const cutoffDate = new Date('2026-01-17T00:00:00-05:00');
-                        let finalPrice = selectedCourse.price;
-                        let isPresaleModal = false;
-                        if (selectedCourse.price === 80000 && now < cutoffDate) {
-                            finalPrice = 75000;
-                            isPresaleModal = true;
-                        }
-
-                        const rawPrice = finalPrice / 100;
-
-                        const priceUSD = rawPrice % 1 === 0 ? rawPrice.toFixed(0) : rawPrice.toFixed(2);
-
-                        return (
+                    {selectedCourse && (
                             <div className="relative">
                                 {/* Header */}
                                 <div className="sticky top-0 z-10 flex items-center justify-between p-6 bg-zinc-900 text-white">
@@ -383,7 +359,8 @@ export default function PresencialPage() {
                                         </DialogDescription>
                                     </div>
                                     <button
-                                        onClick={() => setShowPaymentModal(false)}
+                                        aria-label="Cerrar opciones de pago"
+                                        onClick={() => setSelectedId(null)}
                                         className="flex-shrink-0 w-10 h-10 bg-white/20 hover:bg-white/30 rounded-full flex items-center justify-center transition-all"
                                     >
                                         <XMarkIcon className="h-5 w-5 text-white" />
@@ -395,7 +372,7 @@ export default function PresencialPage() {
                                     {/* Info del curso */}
                                     <div className="bg-zinc-50 rounded-2xl p-4 text-center">
                                         <p className="text-sm text-zinc-500 mb-1">Fecha</p>
-                                        <p className="text-lg font-bold text-zinc-900">{selectedCourse.dates?.replace('-', ' y ')}</p>
+                                        <p className="text-lg font-bold text-zinc-900">{selectedCourse.dates}</p>
                                         <p className="text-2xl font-bold text-zinc-900 mt-2">Total: ${priceUSD} USD</p>
                                     </div>
 
@@ -458,8 +435,8 @@ export default function PresencialPage() {
                                                         className="relative group transition-transform active:scale-95 focus:outline-none"
                                                     >
                                                         <div className="relative">
-                                                            <DialogTitle className="sr-only">Código QR Zelle</DialogTitle>
-                                                            <img
+                                                            <Image
+                                                                unoptimized width={128} height={128}
                                                                 src="/qrZelle/image.png"
                                                                 alt="QR Zelle"
                                                                 className="w-32 h-32 object-contain rounded-lg border bg-white shadow-sm group-hover:shadow-md transition-shadow"
@@ -495,7 +472,7 @@ export default function PresencialPage() {
                                                 </p>
 
                                                 <a
-                                                    href={`https://wa.me/13213145268?text=Hola,%20adjunto%20comprobante%20de%20pago%20Zelle%20para%20el%20curso:%20${encodeURIComponent(selectedCourse.title)}`}
+                                                    href={waLink(`Hola, Maje. Te envío el comprobante de Zelle para ${selectedCourse.title}. ${selectedCourse.dates}.`)}
                                                     className="inline-flex w-full h-12 items-center justify-center gap-2 bg-[#25D366] hover:bg-[#20bd5a] text-white font-bold uppercase tracking-widest rounded-md transition-colors"
                                                 >
                                                     <MessageCircle className="h-5 w-5" />
@@ -506,22 +483,23 @@ export default function PresencialPage() {
                                     </div>
                                 </div>
                             </div>
-                        );
-                    })()}
+                    )}
                 </DialogContent>
             </Dialog>
             {/* QR Zoom Modal */}
-            <Dialog open={showQrZoom} onOpenChange={setShowQrZoom}>
+            <Dialog open={Boolean(selectedCourse) && showQrZoom} onOpenChange={setShowQrZoom}>
                 <DialogContent className="max-w-sm w-[90vw] p-0 overflow-hidden bg-transparent border-none shadow-none flex justify-center items-center">
                     <DialogTitle className="sr-only">Código QR Zelle Ampliado</DialogTitle>
                     <div className="relative bg-white p-4 rounded-3xl shadow-2xl">
                         <button
+                            aria-label="Cerrar código QR"
                             onClick={() => setShowQrZoom(false)}
                             className="absolute top-2 right-2 p-2 bg-zinc-100 rounded-full hover:bg-zinc-200 transition-colors z-10"
                         >
                             <XMarkIcon className="h-6 w-6 text-zinc-600" />
                         </button>
-                        <img
+                        <Image
+                            unoptimized width={384} height={384}
                             src="/qrZelle/image.png"
                             alt="QR Zelle Ampliado"
                             className="w-full h-auto max-h-[70vh] object-contain rounded-xl"
