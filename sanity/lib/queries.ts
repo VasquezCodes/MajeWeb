@@ -35,7 +35,6 @@ export const coursesQuery = groq`
     duration,
     format,
     tags,
-    isMarketingCourse,
     temario[] {
       title,
       items

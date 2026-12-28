@@ -35,7 +35,6 @@ const courses = [
         duration: '6-8 horas',
         format: 'Mentoría VIP Presencial',
         tags: ['Técnica Rusa', 'Builder Gel', 'Nivelación Perfecta'],
-        isMarketingCourse: false,
         order: 1,
         temario: [
             { _key: 'section1', title: 'Preparación Profesional', items: ['Anatomía aplicada a la manicura rusa', 'Eliminación de tejido no vivo con precisión', 'Uso profesional de preparadores químicos'] },
@@ -55,7 +54,6 @@ const courses = [
         duration: '6-8 horas',
         format: 'Mentoría VIP Presencial',
         tags: ['Dual System', 'Builder Gel', 'Estructura Rápida'],
-        isMarketingCourse: false,
         order: 2,
         temario: [
             { _key: 'section1', title: 'Fundamentos técnicos', items: ['Morfología y anatomía de la uña natural', 'Preparación profunda de la lámina ungueal', 'Protocolos de seguridad e higiene', 'Uso profesional de brocas según área de trabajo', 'Manicura express segura para colocar cápsulas'] },
@@ -76,7 +74,6 @@ const courses = [
         duration: '6-8 horas',
         format: 'Mentoría VIP Presencial',
         tags: ['Poly Gel', 'Técnicas Híbridas', 'Esculpidas'],
-        isMarketingCourse: false,
         order: 3,
         temario: [
             { _key: 'section1', title: 'Fundamentos', items: ['Principios del PolyGel y compatibilidades químicas', 'Preparación avanzada para máxima adherencia', 'Brocas: tipos, funciones y control del fresado'] },
@@ -96,7 +93,6 @@ const courses = [
         duration: '6-8 horas',
         format: 'Mentoría VIP Presencial',
         tags: ['Pedicura Pro', 'Servicio Spa', 'Técnica Avanzada'],
-        isMarketingCourse: false,
         order: 4,
         temario: [
             { _key: 'section1', title: 'Bases Técnicas', items: ['Anatomía y necesidades de la uña del pie', 'Protocolos de higiene, desinfección y esterilización', 'Identificación temprana de afecciones comunes', 'Técnicas segura con broca'] },
@@ -116,7 +112,6 @@ const courses = [
         duration: '1 Día',
         format: 'Módulo Bonus',
         tags: ['Marketing', 'Clientes Premium', 'Redes Sociales'],
-        isMarketingCourse: true,
         order: 5,
         temario: [
             { _key: 'section1', title: 'Marca Personal y Posicionamiento', items: ['Qué es una marca personal en el mundo de las uñas', 'Cómo crear y comunicar tu marca personal', 'Cómo posicionarte como experta premium', 'Elegir un nombre adecuado para tu negocio y tu Instagram', 'Identidad visual sencilla y coherente (colores, estilo y mensaje)'] },
