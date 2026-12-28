@@ -34,7 +34,7 @@ export const OUTCOMES = [
 
 // Las mentorías VIP no muestran precio (se aplica por formulario).
 // La Asesoría Express es la única oferta con precio visible.
-// Sin `href` ni `cta`, el botón de la tarjeta dice "Aplicar" y lleva al formulario de aplicación (#aplicar).
+// Sin `href` ni `cta`, el botón de la tarjeta dice "Aplicar" y abre el Google Form de aplicación.
 export const PROGRAMS = [
   {
     id: "vip-presencial",
@@ -94,7 +94,7 @@ export const TESTIMONIALS = [];
 export const FAQS = [
   {
     q: "¿Necesito experiencia previa?",
-    a: "Sí. El Método VIP Presencial y la Ruta VIP Online son para manicuristas que ya trabajan y quieren subir de nivel. Si estás empezando, en el formulario de aplicación te dejamos entrar en la lista de espera del futuro programa grabado.",
+    a: "Sí. El Método VIP Presencial y la Ruta VIP Online son para manicuristas que ya trabajan y quieren subir de nivel. Si estás empezando, escríbenos por WhatsApp y te apuntamos en la lista de espera del futuro programa grabado.",
   },
   {
     q: "¿Qué diferencia hay entre el Método VIP Presencial y la Ruta VIP Online?",
@@ -110,6 +110,6 @@ export const FAQS = [
   },
   {
     q: "¿Cómo reservo mi cupo?",
-    a: "Para el Método VIP Presencial o la Ruta VIP Online, llena el formulario de aplicación y Mariajesus te contacta. Para la Asesoría Express, escríbenos por WhatsApp. Los cupos son limitados.",
+    a: "Para el Método VIP Presencial o la Ruta VIP Online, llena el formulario de aplicación y Mariajesus te contacta. La Asesoría Express la pagas en la web y Mariajesus te escribe por WhatsApp para agendar. Los cupos son limitados.",
   },
 ];
