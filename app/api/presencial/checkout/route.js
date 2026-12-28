@@ -73,7 +73,7 @@ export async function POST(req) {
                     price_data: {
                         currency,
                         product_data: {
-                            name: `Reserva: ${title} ${originalPrice !== price ? '(PREVENTA)' : ''}`,
+                            name: `${title} ${originalPrice !== price ? '(PREVENTA)' : ''}`,
                             description: "Formación Presencial 2026 - Maje Nail Spa",
                             metadata: {
                                 courseId: courseId,

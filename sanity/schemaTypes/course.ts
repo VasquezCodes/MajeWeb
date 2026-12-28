@@ -69,12 +69,6 @@ export default defineType({
             }
         }),
         defineField({
-            name: 'isMarketingCourse',
-            title: '¿Es curso de Marketing?',
-            type: 'boolean',
-            initialValue: false
-        }),
-        defineField({
             name: 'temario',
             title: 'Temario',
             type: 'array',

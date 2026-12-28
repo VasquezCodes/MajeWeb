@@ -78,30 +78,6 @@ async function iniciarPago(cart, bookingDates, packageInfo = null) {
   }
 }
 
-// --- Helper de pago con Stripe (Pago de Reserva) ---
-async function iniciarPagoReserva(cart, bookingDates, packageInfo = null) {
-  try {
-    const res = await fetch('/api/checkout-reservation', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        cart,
-        bookingDates,
-        packageInfo
-      }),
-    });
-    const data = await res.json();
-    if (!res.ok || !data?.url) {
-      alert(data.error || 'No se pudo iniciar el pago.');
-      return;
-    }
-    window.location.assign(data.url);
-  } catch (e) {
-    console.error(e);
-    alert('Error iniciando pago de reserva.');
-  }
-}
-
 // --- Datos de los Módulos ---
 const courses = [
   {
@@ -196,7 +172,7 @@ const testimonials = [
 const faqs = [
   {
     question: "COMO SERA LA MODALIDAD DE PAGO ?",
-    answer: "Ofrecemos dos opciones: 1) Pago Completo: Paga el total de la mentoría con tarjeta (aceptamos pagos en cuotas con Afterpay y Klarna). 2) Pago de Reserva: Asegura tu cupo con el 30% del total y el saldo restante se paga el día de la clase presencialmente con mariajesus."
+    answer: "Pagas el total de la mentoría con tarjeta (aceptamos pagos en cuotas con Afterpay y Klarna) o por Zelle / transferencia."
   },
   {
     question: "EL CERTIFICADO ME SIRVE PARA TRABAJAR EN LOS ESTADOS UNIDOS ?",
@@ -727,14 +703,9 @@ export default function AcademiaPage() {
     setShowPaymentOptions(true);
   };
 
-  const handlePaymentChoice = (paymentType) => {
+  const handleFullPayment = () => {
     const packageInfo = packageType ? { type: packageType, discount } : null;
-
-    if (paymentType === 'full') {
-      iniciarPago(finalCart, bookingPayload, packageInfo);
-    } else if (paymentType === 'reservation') {
-      iniciarPagoReserva(finalCart, bookingPayload, packageInfo);
-    }
+    iniciarPago(finalCart, bookingPayload, packageInfo);
   };
 
   // --- Preparar cursos para mostrar (sin precio: solo el % de la promo activa) ---
@@ -1579,7 +1550,7 @@ export default function AcademiaPage() {
                       </div>
                     </div>
                     <button
-                      onClick={() => handlePaymentChoice('full')}
+                      onClick={handleFullPayment}
                       className="w-full flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-4 text-base font-black text-white shadow-lg hover:bg-emerald-700 hover:shadow-xl transition-all duration-300 active:scale-95"
                     >
                       <CheckCircleIcon className="h-5 w-5" />
@@ -1587,34 +1558,7 @@ export default function AcademiaPage() {
                     </button>
                   </div>
 
-                  {/* Opción 2: Pago de Reserva */}
-                  <div className="bg-gradient-to-br from-blue-50 to-white border-2 border-blue-200 rounded-2xl p-6 space-y-3">
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1">
-                        <h4 className="text-lg font-black text-brand-text mb-2">
-                          🎯 Reserva tu Cupo
-                        </h4>
-                        <p className="text-sm text-brand-text-light mb-3">
-                          Asegura tu lugar con el <strong>30% del total</strong>. El saldo restante <strong>(${(totalPrice * 0.7).toFixed(2)})</strong> se paga el día de la clase presencialmente.
-                        </p>
-                        <div className="text-2xl font-black text-blue-600">
-                          ${(totalPrice * 0.3).toFixed(2)}
-                        </div>
-                        <p className="text-xs text-brand-text-light mt-2 italic">
-                          * El cobro presencial lo gestiona mariajesus el día de la mentoría
-                        </p>
-                      </div>
-                    </div>
-                    <button
-                      onClick={() => handlePaymentChoice('reservation')}
-                      className="w-full flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-6 py-4 text-base font-black text-white shadow-lg hover:bg-blue-700 hover:shadow-xl transition-all duration-300 active:scale-95"
-                    >
-                      <CalendarDaysIcon className="h-5 w-5" />
-                      Reservar con 30%
-                    </button>
-                  </div>
-
-                  {/* Opción 3: Zelle / Transferencia */}
+                  {/* Opción 2: Zelle / Transferencia */}
                   <div className="bg-gradient-to-br from-green-50 to-white border-2 border-green-200 rounded-2xl p-6 space-y-3">
                     <div className="flex items-start justify-between">
                       <div className="flex-1">

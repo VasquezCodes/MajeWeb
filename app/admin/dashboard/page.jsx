@@ -1466,7 +1466,6 @@ function DashboardContent() {
                         </SelectTrigger>
                         <SelectContent align="end">
                           <SelectItem value="Mentoria 1:1 - Nail Business">Mentoria Business</SelectItem>
-                          <SelectItem value="Mentoria 1:1 - Marketing">Mentoria Marketing</SelectItem>
                           <SelectItem value="Clase Presencial Grupal">Clase Presencial</SelectItem>
                           <SelectItem value="Taller de Diseño">Taller de Diseño</SelectItem>
                         </SelectContent>

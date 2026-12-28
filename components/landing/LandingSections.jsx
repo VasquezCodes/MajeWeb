@@ -2,17 +2,25 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import { track } from "@vercel/analytics";
 import ScrollReveal from "../ScrollReveal";
 import WhatsAppCTA, { BUTTON_BASE, VARIANTS, SIZES } from "./WhatsAppCTA";
-import ApplicationForm from "./ApplicationForm";
 import { PAINS, OUTCOMES, PROGRAMS, PORTFOLIO, TESTIMONIALS, FAQS } from "./data";
 
 const SECTION = "max-w-[1280px] mx-auto px-5 sm:px-8";
 
-// Por defecto lleva al formulario de aplicación de las mentorías VIP.
-function ApplyLink({ href = "#aplicar", variant = "solid", size = "md", className = "", children = "Aplicar" }) {
+// Google Form de aplicación a las mentorías VIP. Las respuestas quedan en Google, no pasan por la web.
+const APPLICATION_FORM = {
+  href: "https://docs.google.com/forms/d/e/1FAIpQLSd9UUqjNnI0bhzWYUofDdk3YS_x8vwtriEBPWZq_Y0xeD7GEg/viewform",
+  target: "_blank",
+  rel: "noopener noreferrer",
+  onClick: () => track("formulario_click"),
+};
+
+// Sin `href` abre el formulario de aplicación.
+function ApplyLink({ href, variant = "solid", size = "md", className = "", children = "Aplicar" }) {
   return (
-    <a href={href} className={`${BUTTON_BASE} ${VARIANTS[variant]} ${SIZES[size]} ${className}`}>
+    <a {...(href ? { href } : APPLICATION_FORM)} className={`${BUTTON_BASE} ${VARIANTS[variant]} ${SIZES[size]} ${className}`}>
       {children}
     </a>
   );
@@ -389,6 +397,20 @@ function Programs() {
               </ScrollReveal>
             ))}
         </div>
+
+        <ScrollReveal
+          animation="fade-up"
+          className="mt-12 sm:mt-16 border-t border-spa-mocha/20 pt-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6"
+        >
+          <p className="text-spa-mocha text-lg leading-relaxed max-w-2xl">
+            <strong className="text-spa-espresso">¿Estás empezando?</strong> Las mentorías VIP
+            son para manicuristas que ya trabajan. Estamos preparando un programa grabado para
+            quienes empiezan: entra en la lista de espera y te avisamos cuando abra.
+          </p>
+          <WhatsAppCTA messageKey="listaEspera" variant="outline" size="md" className="shrink-0">
+            Unirme a la lista de espera
+          </WhatsAppCTA>
+        </ScrollReveal>
       </div>
     </section>
   );
@@ -617,7 +639,6 @@ export default function LandingSections() {
       <Transformation />
       <Founder />
       <Programs />
-      <ApplicationForm />
       <Portfolio />
       <Testimonials />
       <Faq />

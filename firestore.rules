@@ -1,0 +1,17 @@
+rules_version = '2';
+
+// El navegador solo lee las fechas ocupadas y los cursos presenciales.
+// Todo lo demás (reservas, programas, matrículas, alumnas) pasa por el servidor con Firebase Admin, que no usa estas reglas.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /publicBookedDays/{id} {
+      allow read: if true;
+    }
+    match /presencial_courses/{id} {
+      allow read: if true;
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
